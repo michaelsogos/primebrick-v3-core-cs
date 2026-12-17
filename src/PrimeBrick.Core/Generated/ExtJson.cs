@@ -7,11 +7,114 @@
 
 namespace PrimeBrick.Core;
 
+/// <summary>
+/// Ordered object node of the ext-json dynamic wire tree. Insertion order
+/// is contractual (the wire order); setting an existing key updates in
+/// place, a new key appends — the JavaScript object mutation semantics the
+/// reference implementation mirrors. Never rely on undocumented
+/// Dictionary ordering: this type carries ordering explicitly.
+/// </summary>
+public sealed class ExtJsonObject : global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<string, object?>>
+{
+    private readonly global::System.Collections.Generic.List<global::System.Collections.Generic.KeyValuePair<string, object?>> entries = new();
+    private readonly global::System.Collections.Generic.Dictionary<string, int> positions = new(global::System.StringComparer.Ordinal);
+
+    /// <summary>Number of keys in insertion order.</summary>
+    public int Count => entries.Count;
+
+    /// <summary>Gets or sets a value by key — upsert semantics mirroring the reference mutation model.</summary>
+    public object? this[string key]
+    {
+        get => entries[positions[key]].Value;
+        set
+        {
+            if (positions.TryGetValue(key, out var pos))
+            {
+                entries[pos] = new global::System.Collections.Generic.KeyValuePair<string, object?>(key, value);
+            }
+            else
+            {
+                positions[key] = entries.Count;
+                entries.Add(new global::System.Collections.Generic.KeyValuePair<string, object?>(key, value));
+            }
+        }
+    }
+
+    /// <summary>Keys in insertion order — a snapshot copy, so value mutation during enumeration is always safe.</summary>
+    public global::System.Collections.Generic.IReadOnlyList<string> Keys
+    {
+        get
+        {
+            var keys = new string[entries.Count];
+            for (var i = 0; i < entries.Count; i++) keys[i] = entries[i].Key;
+            return keys;
+        }
+    }
+
+    /// <summary>Adds or updates a key — the reference upsert semantics.</summary>
+    public void Add(string key, object? value) => this[key] = value;
+
+    /// <summary>Key membership test.</summary>
+    public bool ContainsKey(string key) => positions.ContainsKey(key);
+
+    /// <summary>Enumerates key-value pairs in insertion order.</summary>
+    public global::System.Collections.Generic.IEnumerator<global::System.Collections.Generic.KeyValuePair<string, object?>> GetEnumerator() => entries.GetEnumerator();
+
+    global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => entries.GetEnumerator();
+}
+
+/// <summary>
+/// The ext-json contract violation exception. Messages carry the
+/// byte-exact contractual marker text (ext-json: … @position) produced by
+/// the converted validator — the wire contract compares from that marker.
+/// </summary>
+public class ExtJsonException : global::System.FormatException
+{
+    /// <summary>Creates the exception with its contractual message.</summary>
+    public ExtJsonException(string message) : base(message) { }
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static class ExtJson
 {
+    private const int Bslash = 92;
+    private const int Quote = 34;
     private static readonly global::System.Text.RegularExpressions.Regex IntToken = new(@"^-?[0-9]+$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex NumLiteral = new(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static object? __MaterializeNative(string text)
+    {
+        return __Project(global::System.Text.Json.Nodes.JsonNode.Parse(text));
+    }
+
+    private static object? __Project(global::System.Text.Json.Nodes.JsonNode? node)
+    {
+        if (node is null) return null;
+        if (node is global::System.Text.Json.Nodes.JsonObject obj)
+        {
+            var result = new ExtJsonObject();
+            foreach (var kv in obj) result.Add(kv.Key, __Project(kv.Value));
+            return result;
+        }
+        if (node is global::System.Text.Json.Nodes.JsonArray arr)
+        {
+            var list = new global::System.Collections.Generic.List<object?>(arr.Count);
+            foreach (var item in arr) list.Add(__Project(item));
+            return list;
+        }
+        if (node is global::System.Text.Json.Nodes.JsonValue val)
+        {
+            if (val.TryGetValue<string>(out var s)) return s;
+            if (val.TryGetValue<bool>(out var b)) return b;
+            if (val.TryGetValue<double>(out var d)) return d;
+        }
+        return null;
+    }
+
+    private static bool __IsSafeInteger(object? v)
+    {
+        return v is double d && double.IsInteger(d) && global::System.Math.Abs(d) <= 9007199254740991d;
+    }
 
     /// <summary>
     /// Parse an Ext-JSON string — strict.
@@ -29,7 +132,10 @@ public static class ExtJson
     /// </summary>
     public static object? Parse(string text)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Parse — body conversion engine pending — walking skeleton");
+        global::System.Collections.Generic.List<int> flags = [];
+        global::System.Collections.Generic.List<string> unsafeDigits = [];
+        ValidateStrict(text, flags, unsafeDigits);
+        return BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { I = 0 }, new IntBox { I = 0 });
     }
 
     /// <summary>
@@ -41,7 +147,351 @@ public static class ExtJson
     /// </summary>
     public static string Stringify(object? data, double? space = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Stringify — body conversion engine pending — walking skeleton");
+        var indentWidth = space is null ? 0 : (int)space.Value;
+        if (indentWidth < 0) indentWidth = 0;
+        if (indentWidth > 10) indentWidth = 10;
+        var sb = new global::System.Text.StringBuilder();
+        
+        void WriteString(string s)
+        {
+            sb.Append('"');
+            foreach (var ch in s)
+            {
+                switch (ch)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (ch < 0x20) sb.Append("\\u").Append(((int)ch).ToString("x4", global::System.Globalization.CultureInfo.InvariantCulture));
+                        else sb.Append(ch);
+                        break;
+                }
+            }
+            sb.Append('"');
+        }
+        
+        void WriteIndent(int depth)
+        {
+            if (indentWidth == 0) return;
+            sb.Append('\n');
+            for (var i = 0; i < depth * indentWidth; i++) sb.Append(' ');
+        }
+        
+        void WriteValue(object? v, int depth)
+        {
+            switch (v)
+            {
+                case null: sb.Append("null"); return;
+                case bool b: sb.Append(b ? "true" : "false"); return;
+                case string s: WriteString(s); return;
+                case global::System.Numerics.BigInteger bi: sb.Append(bi.ToString(global::System.Globalization.CultureInfo.InvariantCulture)); return;
+                case double d: sb.Append(d.ToString(global::System.Globalization.CultureInfo.InvariantCulture).Replace("E+", "e+").Replace("E-", "e-")); return;
+                case global::System.Collections.Generic.List<object?> arr:
+                    if (arr.Count == 0) { sb.Append("[]"); return; }
+                    sb.Append('[');
+                    for (var i = 0; i < arr.Count; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        WriteIndent(depth + 1);
+                        WriteValue(arr[i], depth + 1);
+                    }
+                    WriteIndent(depth);
+                    sb.Append(']');
+                    return;
+                case ExtJsonObject obj:
+                    if (obj.Count == 0) { sb.Append("{}"); return; }
+                    sb.Append('{');
+                    var first = true;
+                    foreach (var key in obj.Keys)
+                    {
+                        if (!first) sb.Append(',');
+                        first = false;
+                        WriteIndent(depth + 1);
+                        WriteString(key);
+                        sb.Append(indentWidth == 0 ? ":" : ": ");
+                        WriteValue(obj[key], depth + 1);
+                    }
+                    WriteIndent(depth);
+                    sb.Append('}');
+                    return;
+                default:
+                    throw new global::PrimeBrick.Core.ExtJsonException($"ext-json: unsupported value type in stringify: {v.GetType().Name}");
+            }
+        }
+        
+        WriteValue(data, 0);
+        return sb.ToString();
+    }
+
+    private static void ValidateStrict(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
+    {
+        var state = new ValidateStrictState(t, flags, unsafeDigits);
+        state.Run();
+    }
+
+    private static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
+    {
+        if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
+        {
+            if (v is double && flags[fi.I++] != 0)
+            {
+                return __IsSafeInteger(v) ? new global::System.Numerics.BigInteger((double)v) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.I++], global::System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return v;
+        }
+        if (v is global::System.Collections.Generic.List<object?>)
+        {
+            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v).Count; k++)
+            {
+                ((global::System.Collections.Generic.List<object?>)v)[k] = BigintWalk(((global::System.Collections.Generic.List<object?>)v)[k], flags, @unsafe, fi, ui);
+            }
+            return v;
+        }
+        var rec = (global::PrimeBrick.Core.ExtJsonObject)v;
+        var isProblemDetails = rec["type"] is string && rec["title"] is string && rec["detail"] is string;
+        foreach (string k in rec.Keys)
+        {
+            var leaf = rec[k];
+            if (isProblemDetails && k == "status" && leaf is double)
+            {
+                var isInt = flags[fi.I++];
+                if (isInt != 0 && !__IsSafeInteger(leaf))
+                {
+                    ui.I++;
+                }
+                continue;
+            }
+            rec[k] = BigintWalk(leaf, flags, @unsafe, fi, ui);
+        }
+        return v;
+    }
+
+    private sealed class Scope
+    {
+        public bool Obj;
+        public string St = "";
+        public bool First;
+        public global::System.Collections.Generic.HashSet<string>? Keys;
+    }
+    private sealed class IntBox
+    {
+        public int I;
+    }
+
+    private sealed class ValidateStrictState
+    {
+        private readonly string t;
+        private readonly global::System.Collections.Generic.List<int> flags;
+        private readonly global::System.Collections.Generic.List<string> unsafeDigits;
+        private int i;
+        private int n;
+        private global::System.Collections.Generic.List<Scope> stack;
+
+        public ValidateStrictState(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
+        {
+            this.t = t;
+            this.flags = flags;
+            this.unsafeDigits = unsafeDigits;
+            i = 0;
+            n = t.Length;
+            stack = [new Scope { Obj = false, St = "val", First = true }];
+        }
+
+        private void Ws()
+        {
+            while (i < n && (int)t[i] <= 32)
+            {
+                i++;
+            }
+        }
+
+        [global::System.Diagnostics.CodeAnalysis.DoesNotReturn]
+        private void Fail(string m)
+        {
+            throw new global::PrimeBrick.Core.ExtJsonException($"ext-json: {m} @{i}");
+        }
+
+        private void Token()
+        {
+            Ws();
+            if (i >= n)
+            {
+                Fail("unexpected end of input");
+            }
+            var c = (int)t[i];
+            var top = stack[stack.Count - 1];
+            var valPos = top.St == "val";
+            if (c == Quote)
+            {
+                var j__2 = i + 1;
+                while (true)
+                {
+                    var q = t.IndexOf('"', j__2);
+                    if (q < 0)
+                    {
+                        Fail("unterminated string");
+                    }
+                    var b = 0;
+                    for (int k = q - 1; (int)t[k] == Bslash; k--)
+                    {
+                        b++;
+                    }
+                    if (b % 2 == 0)
+                    {
+                        j__2 = q + 1;
+                        break;
+                    }
+                    j__2 = q + 1;
+                }
+                var s = t.Substring(i, j__2 - i);
+                i = j__2;
+                if (top.Obj && top.St == "key")
+                {
+                    Ws();
+                    if (t[i] != ':')
+                    {
+                        Fail("expected ':'");
+                    }
+                    i++;
+                    if (top.Keys!.Contains(s))
+                    {
+                        Fail($"duplicate key {s}");
+                    }
+                    top.Keys!.Add(s);
+                    top.First = false;
+                    top.St = "val";
+                }
+                else if (top.St == "val")
+                {
+                    top.First = false;
+                    top.St = "sep";
+                }
+                else
+                {
+                    Fail("string in wrong position");
+                }
+                return;
+            }
+            if (top.St == "sep")
+            {
+                if (c == 44)
+                {
+                    i++;
+                    top.St = top.Obj ? "key" : "val";
+                    return;
+                }
+                if (c == 125 && top.Obj)
+                {
+                    stack.RemoveAt(stack.Count - 1);
+                    i++;
+                    return;
+                }
+                if (c == 93 && !top.Obj)
+                {
+                    stack.RemoveAt(stack.Count - 1);
+                    i++;
+                    return;
+                }
+                Fail("expected ',' or closing bracket");
+            }
+            if (c == 123 && valPos)
+            {
+                top.First = false;
+                top.St = "sep";
+                i++;
+                stack.Add(new Scope { Obj = true, Keys = new(), St = "key", First = true });
+                return;
+            }
+            if (c == 91 && valPos)
+            {
+                top.First = false;
+                top.St = "sep";
+                i++;
+                stack.Add(new Scope { Obj = false, St = "val", First = true });
+                return;
+            }
+            if (c == 125 && top.Obj && top.St == "key" && top.First)
+            {
+                stack.RemoveAt(stack.Count - 1);
+                i++;
+                return;
+            }
+            if (c == 93 && !top.Obj && top.St == "val" && top.First)
+            {
+                stack.RemoveAt(stack.Count - 1);
+                i++;
+                return;
+            }
+            if (c == 125 || c == 93)
+            {
+                Fail("mismatched closing bracket or trailing comma");
+            }
+            if (top.Obj && top.St == "key")
+            {
+                Fail("expected key string");
+            }
+            if (top.St != "val")
+            {
+                Fail("expected value");
+            }
+            var j = i;
+            while (j < n && !",}] \t\n\r".Contains(t[j]))
+            {
+                j++;
+            }
+            var lit = t.Substring(i, j - i);
+            i = j;
+            if (lit == "true" || lit == "false" || lit == "null")
+            {
+                top.First = false;
+                top.St = "sep";
+                return;
+            }
+            if (!NumLiteral.IsMatch(lit))
+            {
+                Fail($"invalid literal {lit}");
+            }
+            if (IntToken.IsMatch(lit))
+            {
+                flags.Add(1);
+                if (lit.Length > 15 && !__IsSafeInteger(double.Parse(lit, global::System.Globalization.CultureInfo.InvariantCulture)))
+                {
+                    unsafeDigits.Add(lit);
+                }
+            }
+            else if (__IsSafeInteger(double.Parse(lit, global::System.Globalization.CultureInfo.InvariantCulture)))
+            {
+                flags.Add(1);
+            }
+            else
+            {
+                flags.Add(0);
+            }
+            top.First = false;
+            top.St = "sep";
+        }
+
+        public void Run()
+        {
+            while (true)
+            {
+                Ws();
+                if (i >= n)
+                {
+                    break;
+                }
+                Token();
+            }
+            if (stack.Count != 1 || stack[0].St != "sep")
+            {
+                Fail("unclosed or truncated input");
+            }
+        }
     }
 
 }
