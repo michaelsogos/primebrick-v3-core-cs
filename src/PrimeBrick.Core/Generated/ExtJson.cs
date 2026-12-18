@@ -178,7 +178,7 @@ public static class ExtJson
         global::System.Collections.Generic.List<int> flags = [];
         global::System.Collections.Generic.List<string> unsafeDigits = [];
         ValidateStrict(text, flags, unsafeDigits);
-        return BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { I = 0 }, new IntBox { I = 0 });
+        return BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { i = 0 }, new IntBox { i = 0 });
     }
 
     /// <summary>
@@ -281,9 +281,9 @@ public static class ExtJson
     {
         if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
         {
-            if (v is double && flags[fi.I++] != 0)
+            if (v is double && flags[fi.i++] != 0)
             {
-                return __IsSafeInteger(v) ? new global::System.Numerics.BigInteger((double)v) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.I++], global::System.Globalization.CultureInfo.InvariantCulture);
+                return __IsSafeInteger(v) ? new global::System.Numerics.BigInteger((double)v) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.i++], global::System.Globalization.CultureInfo.InvariantCulture);
             }
             return v;
         }
@@ -302,10 +302,10 @@ public static class ExtJson
             var leaf = rec[k];
             if (isProblemDetails && k == "status" && leaf is double)
             {
-                var isInt = flags[fi.I++];
+                var isInt = flags[fi.i++];
                 if (isInt != 0 && !__IsSafeInteger(leaf))
                 {
-                    ui.I++;
+                    ui.i++;
                 }
                 continue;
             }
@@ -316,14 +316,14 @@ public static class ExtJson
 
     private sealed class Scope
     {
-        public bool Obj;
-        public string St = "";
-        public bool First;
-        public OrderedSet<string>? Keys;
+        public bool obj;
+        public string st = "";
+        public bool first;
+        public OrderedSet<string>? keys;
     }
     private sealed class IntBox
     {
-        public int I;
+        public int i; // verbatim member — the mutation box mirrors a TS { i } frame, never renames
     }
 
     private sealed class ValidateStrictState
@@ -342,7 +342,7 @@ public static class ExtJson
             this.unsafeDigits = unsafeDigits;
             i = 0;
             n = t.Length;
-            stack = [new Scope { Obj = false, St = "val", First = true }];
+            stack = [new Scope { obj = false, st = "val", first = true }];
         }
 
         private void Ws()
@@ -368,7 +368,7 @@ public static class ExtJson
             }
             var c = (int)t[i];
             var top = stack[stack.Count - 1];
-            var valPos = top.St == "val";
+            var valPos = top.st == "val";
             if (c == Quote)
             {
                 var j__2 = i + 1;
@@ -393,7 +393,7 @@ public static class ExtJson
                 }
                 var s = t.Substring(i, j__2 - i);
                 i = j__2;
-                if (top.Obj && top.St == "key")
+                if (top.obj && top.st == "key")
                 {
                     Ws();
                     if (t[i] != ':')
@@ -401,18 +401,18 @@ public static class ExtJson
                         Fail("expected ':'");
                     }
                     i++;
-                    if (top.Keys!.Contains(s))
+                    if (top.keys!.Contains(s))
                     {
                         Fail($"duplicate key {(s)}");
                     }
-                    top.Keys!.Add(s);
-                    top.First = false;
-                    top.St = "val";
+                    top.keys!.Add(s);
+                    top.first = false;
+                    top.st = "val";
                 }
-                else if (top.St == "val")
+                else if (top.st == "val")
                 {
-                    top.First = false;
-                    top.St = "sep";
+                    top.first = false;
+                    top.st = "sep";
                 }
                 else
                 {
@@ -420,21 +420,21 @@ public static class ExtJson
                 }
                 return;
             }
-            if (top.St == "sep")
+            if (top.st == "sep")
             {
                 if (c == 44)
                 {
                     i++;
-                    top.St = top.Obj ? "key" : "val";
+                    top.st = top.obj ? "key" : "val";
                     return;
                 }
-                if (c == 125 && top.Obj)
+                if (c == 125 && top.obj)
                 {
                     stack.RemoveAt(stack.Count - 1);
                     i++;
                     return;
                 }
-                if (c == 93 && !top.Obj)
+                if (c == 93 && !top.obj)
                 {
                     stack.RemoveAt(stack.Count - 1);
                     i++;
@@ -444,27 +444,27 @@ public static class ExtJson
             }
             if (c == 123 && valPos)
             {
-                top.First = false;
-                top.St = "sep";
+                top.first = false;
+                top.st = "sep";
                 i++;
-                stack.Add(new Scope { Obj = true, Keys = new OrderedSet<string>(), St = "key", First = true });
+                stack.Add(new Scope { obj = true, keys = new OrderedSet<string>(), st = "key", first = true });
                 return;
             }
             if (c == 91 && valPos)
             {
-                top.First = false;
-                top.St = "sep";
+                top.first = false;
+                top.st = "sep";
                 i++;
-                stack.Add(new Scope { Obj = false, St = "val", First = true });
+                stack.Add(new Scope { obj = false, st = "val", first = true });
                 return;
             }
-            if (c == 125 && top.Obj && top.St == "key" && top.First)
+            if (c == 125 && top.obj && top.st == "key" && top.first)
             {
                 stack.RemoveAt(stack.Count - 1);
                 i++;
                 return;
             }
-            if (c == 93 && !top.Obj && top.St == "val" && top.First)
+            if (c == 93 && !top.obj && top.st == "val" && top.first)
             {
                 stack.RemoveAt(stack.Count - 1);
                 i++;
@@ -474,11 +474,11 @@ public static class ExtJson
             {
                 Fail("mismatched closing bracket or trailing comma");
             }
-            if (top.Obj && top.St == "key")
+            if (top.obj && top.st == "key")
             {
                 Fail("expected key string");
             }
-            if (top.St != "val")
+            if (top.st != "val")
             {
                 Fail("expected value");
             }
@@ -491,8 +491,8 @@ public static class ExtJson
             i = j;
             if (lit == "true" || lit == "false" || lit == "null")
             {
-                top.First = false;
-                top.St = "sep";
+                top.first = false;
+                top.st = "sep";
                 return;
             }
             if (!NumLiteral.IsMatch(lit))
@@ -515,8 +515,8 @@ public static class ExtJson
             {
                 flags.Add(0);
             }
-            top.First = false;
-            top.St = "sep";
+            top.first = false;
+            top.st = "sep";
         }
 
         public void Run()
@@ -530,7 +530,7 @@ public static class ExtJson
                 }
                 Token();
             }
-            if (stack.Count != 1 || stack[0].St != "sep")
+            if (stack.Count != 1 || stack[0].st != "sep")
             {
                 Fail("unclosed or truncated input");
             }
