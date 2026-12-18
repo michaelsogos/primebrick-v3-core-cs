@@ -82,6 +82,41 @@ public class ExtJsonException : global::System.FormatException
     public ExtJsonException(string message) : base(message) { }
 }
 
+/// <summary>Insertion-ordered set — JS Set iteration semantics (insertion order is the contract); membership hashed, ordering by entry list.</summary>
+public sealed class OrderedSet<T> : global::System.Collections.Generic.IEnumerable<T>
+{
+    private readonly global::System.Collections.Generic.List<T> entries = new();
+    private readonly global::System.Collections.Generic.HashSet<T> membership = new();
+
+    /// <summary>Create an empty ordered set.</summary>
+    public OrderedSet() { }
+
+    /// <summary>Create from items, duplicates collapse at first insertion.</summary>
+    public OrderedSet(global::System.Collections.Generic.IEnumerable<T> items)
+    {
+        foreach (var item in items) Add(item);
+    }
+
+    /// <summary>Add if absent — true when the item is new.</summary>
+    public bool Add(T item)
+    {
+        if (!membership.Add(item)) return false;
+        entries.Add(item);
+        return true;
+    }
+
+    /// <summary>Membership test.</summary>
+    public bool Contains(T item) => membership.Contains(item);
+
+    /// <summary>Element count.</summary>
+    public int Count => entries.Count;
+
+    /// <summary>Insertion-ordered enumeration.</summary>
+    public global::System.Collections.Generic.IEnumerator<T> GetEnumerator() => entries.GetEnumerator();
+
+    global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => entries.GetEnumerator();
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static class ExtJson
 {
@@ -284,7 +319,7 @@ public static class ExtJson
         public bool Obj;
         public string St = "";
         public bool First;
-        public global::System.Collections.Generic.HashSet<string>? Keys;
+        public OrderedSet<string>? Keys;
     }
     private sealed class IntBox
     {
@@ -321,7 +356,7 @@ public static class ExtJson
         [global::System.Diagnostics.CodeAnalysis.DoesNotReturn]
         private void Fail(string m)
         {
-            throw new global::PrimeBrick.Core.ExtJsonException($"ext-json: {m} @{i}");
+            throw new global::PrimeBrick.Core.ExtJsonException($"ext-json: {(m)} @{(i)}");
         }
 
         private void Token()
@@ -368,7 +403,7 @@ public static class ExtJson
                     i++;
                     if (top.Keys!.Contains(s))
                     {
-                        Fail($"duplicate key {s}");
+                        Fail($"duplicate key {(s)}");
                     }
                     top.Keys!.Add(s);
                     top.First = false;
@@ -412,7 +447,7 @@ public static class ExtJson
                 top.First = false;
                 top.St = "sep";
                 i++;
-                stack.Add(new Scope { Obj = true, Keys = new(), St = "key", First = true });
+                stack.Add(new Scope { Obj = true, Keys = new OrderedSet<string>(), St = "key", First = true });
                 return;
             }
             if (c == 91 && valPos)
@@ -462,7 +497,7 @@ public static class ExtJson
             }
             if (!NumLiteral.IsMatch(lit))
             {
-                Fail($"invalid literal {lit}");
+                Fail($"invalid literal {(lit)}");
             }
             if (IntToken.IsMatch(lit))
             {
