@@ -260,7 +260,7 @@ public static class ExtJson
             }
             return v;
         }
-        var rec = (global::PrimeBrick.Core.ExtJsonObject)v;
+        var rec = (global::PrimeBrick.Core.ExtJsonObject)v!;
         var isProblemDetails = rec.GetOrNull("type") is string && rec.GetOrNull("title") is string && rec.GetOrNull("detail") is string;
         foreach (string k in rec.Keys)
         {
