@@ -194,7 +194,7 @@ public static class ExtJson
         if (indentWidth < 0) indentWidth = 0;
         if (indentWidth > 10) indentWidth = 10;
         var sb = new global::System.Text.StringBuilder();
-        
+
         void WriteString(string s)
         {
             sb.Append('"');
@@ -217,14 +217,14 @@ public static class ExtJson
             }
             sb.Append('"');
         }
-        
+
         void WriteIndent(int depth)
         {
             if (indentWidth == 0) return;
             sb.Append('\n');
             for (var i = 0; i < depth * indentWidth; i++) sb.Append(' ');
         }
-        
+
         void WriteValue(object? v, int depth)
         {
             switch (v)
@@ -266,7 +266,7 @@ public static class ExtJson
                     throw new global::PrimeBrick.Core.ExtJsonException($"ext-json: unsupported value type in stringify: {v.GetType().Name}");
             }
         }
-        
+
         WriteValue(data, 0);
         return sb.ToString();
     }
