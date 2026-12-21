@@ -451,8 +451,8 @@ public static partial class SequenceMeta
         string period_kind = "none";
         foreach (var t in seenDates)
         {
-            var p = TokenPeriod[t];
-            if (PeriodOrder.indexOf(p) > PeriodOrder.indexOf(period_kind))
+            var p = TokenPeriod.MapGetOrNull((string)t!)!;
+            if (PeriodOrder.IndexOf(p) > PeriodOrder.IndexOf(period_kind))
             {
                 period_kind = p;
             }
@@ -468,10 +468,10 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.Collections.Generic.Dictionary<string, string> ValidateSequencePartitions(SequencePattern pattern, global::System.Collections.Generic.Dictionary<string, string>? partitions)
     {
-        var parts = partitions ?? new global::PrimeBrick.Core.ExtJsonObject {  };
+        var parts = partitions ?? new global::System.Collections.Generic.Dictionary<string, string>();
         foreach (var slot in pattern.sez_slots)
         {
-            var v = parts[slot];
+            var v = parts.MapGetOrNull((string)slot!);
             if (!(v is string) || !SezValueRe.IsMatch(v))
             {
                 throw new global::System.Exception($"sequence partitions: {{{(slot)}}} requires field '{(slot)}' — non-empty, charset [A-Za-z0-9_./-]");
@@ -499,7 +499,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static string SequencePartitionKey(SequencePattern _pattern, global::System.Collections.Generic.Dictionary<string, string> partitions)
     {
-        return global::System.String.Join(SezJoin, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(["sez", "sez2", "sez3"], s => partitions[s] ?? "")));
+        return global::System.String.Join(SezJoin, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(["sez", "sez2", "sez3"], s => partitions.MapGetOrNull((string)s!) ?? "")));
     }
 
     /// <summary>
@@ -611,20 +611,20 @@ public static partial class SequenceMeta
     public static global::System.Collections.Generic.List<SequenceTokenSpec> SequenceTokenCatalog()
     {
         global::System.Collections.Generic.List<SequenceTokenSpec> specs = [new SequenceTokenSpec { id = "seq", key = "seq", insert = "{seq}", kind = "counter", slot = "seq", example = ctx => RenderCounter(0, ((global::PrimeBrick.Core.ExtJsonObject)TokenCtx(ctx)).GetOrNull("counter")) }];
-        foreach (var t in ["yyyy", "yy", "MM", "dd", "q"])
+        foreach (var t in new string[] { "yyyy", "yy", "MM", "dd", "q" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = t.toLowerCase(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = t.ToLowerInvariant(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
         }
-        global::System.Collections.Generic.Dictionary<string, string> TIME_KEYS = new global::PrimeBrick.Core.ExtJsonObject { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
-        foreach (var t in ["HH", "hh", "mm", "ss"])
+        global::System.Collections.Generic.Dictionary<string, string> TIME_KEYS = new global::System.Collections.Generic.Dictionary<string, string> { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
+        foreach (var t in new string[] { "HH", "hh", "mm", "ss" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS[t], insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS.MapGetOrNull((string)t!)!, insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
         }
-        foreach (var s in ["sez", "sez2", "sez3"])
+        foreach (var s in new string[] { "sez", "sez2", "sez3" })
         {
             specs.Add(new SequenceTokenSpec { id = s, key = s, insert = $"{{{(s)}}}", kind = "sez", slot = s, example = ctx => ((global::PrimeBrick.Core.ExtJsonObject)TokenCtx(ctx)).GetOrNull("partitions")[s] });
         }
-        specs.Add(new SequenceTokenSpec { id = "brace_open", key = "brace_open", insert = "{{", kind = "literal", example = () => "{" }, new SequenceTokenSpec { id = "brace_close", key = "brace_close", insert = "}}", kind = "literal", example = () => "}" });
+        specs.AddRange(new[] { new SequenceTokenSpec { id = "brace_open", key = "brace_open", insert = "{{", kind = "literal", example = __pad0 => "{" }, new SequenceTokenSpec { id = "brace_close", key = "brace_close", insert = "}}", kind = "literal", example = __pad0 => "}" } });
         return specs;
     }
 
