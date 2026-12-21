@@ -57,7 +57,7 @@ public sealed class SequenceTokenContext
 
     /// <summary>Wire field partitions.</summary>
 
-    public SequencePartitions partitions = null!;
+    public global::System.Collections.Generic.Dictionary<string, string> partitions = null!;
 
 }
 
@@ -354,7 +354,7 @@ public static partial class SequenceMeta
     /// every used token requires its field; unused slots must NOT be supplied
     /// (a sez the pattern ignores would silently mis-key the counter).
     /// </summary>
-    public static SequencePartitions ValidateSequencePartitions(SequencePattern pattern, SequencePartitions? partitions)
+    public static global::System.Collections.Generic.Dictionary<string, string> ValidateSequencePartitions(SequencePattern pattern, global::System.Collections.Generic.Dictionary<string, string>? partitions)
     {
         var parts = partitions ?? new global::PrimeBrick.Core.ExtJsonObject {  };
         foreach (var slot in pattern.sez_slots)
@@ -385,7 +385,7 @@ public static partial class SequenceMeta
     /// never collide with a `{sez}`-only one even if the pattern is edited
     /// over the sequence's life: the slot position IS the identity.
     /// </summary>
-    public static string SequencePartitionKey(SequencePattern _pattern, SequencePartitions partitions)
+    public static string SequencePartitionKey(SequencePattern _pattern, global::System.Collections.Generic.Dictionary<string, string> partitions)
     {
         return global::System.String.Join(SezJoin, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(["sez", "sez2", "sez3"], s => partitions[s] ?? "")));
     }
