@@ -62,6 +62,40 @@ public sealed class SequenceTokenContext
 }
 
 /// <summary>
+/// One insertable entry of the pattern grammar — the SINGLE catalog the
+/// authoring widget lists, so the FE never re-declares the token set.
+/// </summary>
+public sealed class SequenceTokenSpec
+{
+
+    /// <summary>Wire field id.</summary>
+
+    public string id = null!;
+
+    /// <summary>Wire field key.</summary>
+
+    public string key = null!;
+
+    /// <summary>Wire field insert.</summary>
+
+    public string insert = null!;
+
+    /// <summary>Wire field kind.</summary>
+
+    public object? kind;
+
+    /// <summary>Wire field slot.</summary>
+
+    public string? slot;
+
+    /// <summary>
+    /// Rendered example under ctx — shared render helpers, zero drift.
+    /// </summary>
+    public global::System.Func<SequenceTokenContext?, string> example = null!;
+
+}
+
+/// <summary>
 /// A sequence DEFINITION carried on the wire — the same shape
 /// `@SequenceField(decl)` declares on the entity class and the expr form
 /// of a write directive carries. `step`/`start` are bigint-only (ext-json
