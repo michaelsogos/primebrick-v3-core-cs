@@ -29,4 +29,20 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- TRANSITIONAL (CS-W03 batch-13): Generated/Sequence.cs is pipeline-owned
+         and byte-identical-verified, but its conversion is MID-FLIGHT — the
+         opening compile census measures 15 errors in three named families:
+         string-literal-union names leaking into type positions (the union
+         aliases convert to string positions per doctrine but the emission
+         path references the bare names), the not-yet-modelled dependency
+         shapes (Date construction table, Partial<Record> dictionary alias,
+         the SequenceTokenSpec port member idiom), and cross-module type
+         resolution. The file stays OUT of compilation until the round
+         machinery lands; the verify gate still judges every regeneration
+         byte-identical, so the exclusion never hides drift. Removal is part
+         of the batch-13 closeout — tracked in the workspace plan ledger. -->
+    <Compile Remove="Generated\Sequence.cs" />
+  </ItemGroup>
+
 </Project>

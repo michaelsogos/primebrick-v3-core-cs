@@ -118,7 +118,7 @@ public sealed class OrderedSet<T> : global::System.Collections.Generic.IEnumerab
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class ExtJson
+public static partial class ExtJson
 {
     private const int Bslash = 92;
     private const int Quote = 34;
