@@ -25,11 +25,11 @@ public sealed class SequencePattern
 
     /// <summary>Wire field period_kind.</summary>
 
-    public SequencePeriodKind period_kind = null!;
+    public string period_kind = null!;
 
     /// <summary>Wire field sez_slots.</summary>
 
-    public global::System.Collections.Generic.List<SequenceSezToken> sez_slots = null!;
+    public global::System.Collections.Generic.List<string> sez_slots = null!;
 
 }
 
@@ -49,7 +49,7 @@ public sealed class SequenceTokenContext
 
     /// <summary>Wire field at.</summary>
 
-    public Date at = null!;
+    public global::System.DateTimeOffset at;
 
     /// <summary>Wire field tz.</summary>
 
@@ -109,7 +109,7 @@ public sealed class SequenceDecl
 
     /// <summary>Wire field revive_slot.</summary>
 
-    public SequenceSezToken? revive_slot;
+    public string? revive_slot;
 
 }
 
@@ -174,7 +174,7 @@ public sealed class SequenceSegment
 
     /// <summary>Union case field slot.</summary>
 
-    public SequenceSezToken? slot;
+    public string? slot;
 
 }
 
@@ -194,11 +194,11 @@ public sealed class ReviveSpec
 
     /// <summary>Union case field unit.</summary>
 
-    public SequenceReviveUnit? unit;
+    public string? unit;
 
     /// <summary>Union case field at.</summary>
 
-    public Date? at;
+    public global::System.DateTimeOffset? at;
 
 }
 
@@ -336,7 +336,7 @@ public static partial class SequenceMeta
         {
             throw new global::System.Exception("sequence pattern: exactly one {seq} counter slot is allowed");
         }
-        SequencePeriodKind period_kind = "none";
+        string period_kind = "none";
         foreach (var t in seenDates)
         {
             var p = TokenPeriod[t];
@@ -397,7 +397,7 @@ public static partial class SequenceMeta
     /// `at` is the BUSINESS date (document date on the directive, default
     /// now()): a Jan-issued invoice dated December lands in the Dec period.
     /// </summary>
-    public static string DerivePeriodKey(SequencePeriodKind kind, global::System.DateTimeOffset at, string? tz = null)
+    public static string DerivePeriodKey(string kind, global::System.DateTimeOffset at, string? tz = null)
     {
         throw new global::System.NotImplementedException("unresolved conversion: DerivePeriodKey — unsupported construct: String(number) — non-string operand stringification is a conversion decision — the identity covers string operands exactly — no fragment ledger entry for structural hash 710304c86dd68f67");
     }
@@ -488,7 +488,7 @@ public static partial class SequenceMeta
         {
             specs.Add(new SequenceTokenSpec { id = t, key = t.toLowerCase(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
         }
-        global::System.Collections.Generic.Dictionary<SequenceTimeToken, string> TIME_KEYS = new global::PrimeBrick.Core.ExtJsonObject { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
+        global::System.Collections.Generic.Dictionary<string, string> TIME_KEYS = new global::PrimeBrick.Core.ExtJsonObject { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
         foreach (var t in ["HH", "hh", "mm", "ss"])
         {
             specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS[t], insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
@@ -578,7 +578,7 @@ public static partial class SequenceMeta
         return source;
     }
 
-    private static string RenderTimeToken(SequenceTimeToken token, ReturnType<object?> p)
+    private static string RenderTimeToken(string token, ReturnType<object?> p)
     {
         return token == "HH" ? pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("HH")) : token == "hh" ? pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("hh")) : token == "mm" ? pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("mm")) : pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("ss"));
     }
