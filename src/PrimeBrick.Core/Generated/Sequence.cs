@@ -97,13 +97,13 @@ public static class RegexExec
 /// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
 public static class Spread
 {
-    /// <summary>Merge two record frames — the exact {...a, ...b} mirror.</summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> Merge(
-        global::System.Collections.Generic.Dictionary<string, object?> first,
-        global::System.Collections.Generic.Dictionary<string, object?> second)
+    /// <summary>Merge two record frames — the exact {...a, ...b} mirror. Generic in the value type: statically typed string-dictionaries merge string-valued (the data-object-const partitions family), the tree-domain callers unify object? exactly like before. Null operands mirror the JS spread-of-undefined no-op exactly.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, V> Merge<V>(
+        global::System.Collections.Generic.Dictionary<string, V>? first,
+        global::System.Collections.Generic.Dictionary<string, V>? second)
     {
-        var merged = new global::System.Collections.Generic.Dictionary<string, object?>(first);
-        foreach (var kv in second) merged[kv.Key] = kv.Value;
+        var merged = first is null ? new global::System.Collections.Generic.Dictionary<string, V>() : new global::System.Collections.Generic.Dictionary<string, V>(first);
+        if (second is not null) foreach (var kv in second) merged[kv.Key] = kv.Value;
         return merged;
     }
 
@@ -423,6 +423,34 @@ public static partial class SequenceMeta
     private static readonly global::System.Text.RegularExpressions.Regex ReviveAtRe = new(@"^@?at (.+)$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex ReviveUntilRe = new(@"^@?until (.+)$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex Rfc3339Re = new(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,3})?)?(Z|[+-][0-9]{2}:[0-9]{2})$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
+    private sealed class LabelShapesEntry
+    {
+        public global::System.Text.RegularExpressions.Regex re = null!;
+        public string shape = null!;
+        public int grain;
+    }
+    private static readonly global::System.Collections.Generic.List<LabelShapesEntry> LabelShapes = new global::System.Collections.Generic.List<LabelShapesEntry>
+    {
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}-Q[1-4]$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY-Q", grain = 3 },
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY-Www", grain = 1 },
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY-MM-DD", grain = 0 },
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}-(0[1-9]|1[0-2])$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY-MM", grain = 2 },
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY", grain = 4 },
+        new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{2}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YY", grain = 4 },
+    };
+    /// <summary>Public deterministic-data constant converted from the reference module — see source fingerprint in the file header.</summary>
+    public static class SequenceTokenExampleDefaults
+    {
+        /// <summary>Data member counter — deterministic reference value.</summary>
+        public static readonly global::System.Numerics.BigInteger counter = new global::System.Numerics.BigInteger(42);
+        /// <summary>Data member partitions — deterministic reference value.</summary>
+        public static readonly global::System.Collections.Generic.Dictionary<string, string> partitions = new global::System.Collections.Generic.Dictionary<string, string> { ["sez"] = "A", ["sez2"] = "01", ["sez3"] = "X" };
+    }
+    private static class TokenExampleDefaults
+    {
+        public static global::System.Numerics.BigInteger counter => SequenceTokenExampleDefaults.counter;
+        public static global::System.Collections.Generic.Dictionary<string, string> partitions => SequenceTokenExampleDefaults.partitions;
+    }
 
     /// <summary>
     /// Parse a pattern string into segments — the construction gate: anything
@@ -1001,7 +1029,7 @@ public static partial class SequenceMeta
 
     private static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
     {
-        return new TokenCtxFrame { counter = ctx?.counter ?? ((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("counter"), at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("partitions")), Spread.Enumerate(ctx?.partitions)) };
+        return new TokenCtxFrame { counter = ctx?.counter ?? TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(TokenExampleDefaults.partitions, ctx?.partitions) };
     }
 
 /// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
