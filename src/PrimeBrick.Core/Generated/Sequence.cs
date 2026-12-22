@@ -37,6 +37,48 @@ public static class IntlDateTime
     }
 }
 
+/// <summary>JS Date arithmetic primitives — the mutation/rollover semantics TypeScript dates carry and DateTimeOffset deliberately does not. Every function mirrors the exact ECMAScript spec behavior inside the representable envelope: rollover normalization (Jan 31 + 1 month overflows into March — NEVER the .NET AddMonths clamp), month indexing 0-based, year 0-99 mapping to 19xx. Pure integer arithmetic in long — no float anywhere, so no precision drift at epoch-ms magnitudes.</summary>
+public static class JsDate
+{
+    /// <summary>Date.UTC mirror — epoch milliseconds from civil components with the full JS rollover semantics: out-of-range months/days/times carry into their neighbors exactly like the reference runtime. Month is zero-based exactly like JavaScript.</summary>
+    public static long UtcMs(int y, int mo, int d = 1, int h = 0, int mi = 0, int s = 0, int ms = 0)
+    {
+        if (y >= 0 && y <= 99) y += 1900; // the JS legacy year rule — Date.UTC(99,…) is 1999, never year 99
+        long totalMonths = (long)y * 12 + mo;
+        long nm = totalMonths % 12;
+        long ny = totalMonths / 12;
+        if (nm < 0) { nm += 12; ny -= 1; } // floor-consistent carry — negative months borrow exactly like JS
+        var dayOne = new global::System.DateTimeOffset((int)ny, (int)nm + 1, 1, 0, 0, 0, global::System.TimeSpan.Zero);
+        return dayOne.ToUnixTimeMilliseconds()
+            + (long)(d - 1) * 86400000L
+            + (long)h * 3600000L
+            + (long)mi * 60000L
+            + (long)s * 1000L
+            + ms;
+    }
+
+    /// <summary>setUTCDate mirror — replace the UTC day component with rollover normalization and return the new instant (the mirror is immutable-valued: the caller reassigns, exactly what the mutation meant).</summary>
+    public static global::System.DateTimeOffset WithUtcDay(global::System.DateTimeOffset instant, int day)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(instant.Year, instant.Month - 1, day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>setUTCMonth mirror — replace the UTC month component (zero-based exactly like JavaScript) with rollover normalization: Jan 31 plus one month overflows into early March, the reference semantics the revive machine depends on.</summary>
+    public static global::System.DateTimeOffset WithUtcMonth(global::System.DateTimeOffset instant, int monthZeroBased)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(instant.Year, monthZeroBased, instant.Day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>setUTCFullYear mirror — replace the UTC year component with rollover normalization (Feb 29 onto a non-leap year overflows into Mar 1, exactly like the reference runtime).</summary>
+    public static global::System.DateTimeOffset WithUtcYear(global::System.DateTimeOffset instant, int year)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(year, instant.Month - 1, instant.Day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>getTime mirror — epoch milliseconds. Instants are UTC-aware end-to-end, so the offset is always zero and the extraction is exact.</summary>
+    public static long EpochMs(global::System.DateTimeOffset instant) => instant.ToUnixTimeMilliseconds();
+
+    /// <summary>getUTCMonth mirror — the zero-based month index exactly like JavaScript (January is 0). The reference compensates with +1 at every feeding site; preserving the zero-based value keeps every downstream arithmetic byte-exact.</summary>
+    public static int UtcMonthZeroBased(global::System.DateTimeOffset instant) => instant.Month - 1;
+
+    /// <summary>getUTCDay mirror — the zero-based weekday index exactly like JavaScript (Sunday is 0) — DayOfWeek's numeric values coincide exactly.</summary>
+    public static int UtcDayOfWeek(global::System.DateTimeOffset instant) => (int)instant.DayOfWeek;
+}
+
 /// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
 public static class Spread
 {
@@ -635,7 +677,38 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.DateTimeOffset ReviveAddInterval(global::System.DateTimeOffset at, string interval, string? tz = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: ReviveAddInterval — unsupported construct: new Date(args) — epoch/string construction is a conversion decision — zero-arg (now) only in the table — no fragment ledger entry for structural hash 47b40b0c02c45016");
+        var spec = ParseGraceSpec(interval);
+        if (spec is null)
+        {
+            throw new global::System.Exception($"revive interval: invalid format \"{(interval)}\"");
+        }
+        if (spec.kind == "at")
+        {
+            return ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("at");
+        }
+        var iv = spec;
+        var zone = tz ?? "UTC";
+        var p = DateParts(at, zone);
+        var wall = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(p.yyyy, p.MM - 1, p.dd, p.HH, p.mm, p.ss));
+        switch (((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("unit"))
+        {
+            case "day":
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                break;
+            case "week":
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + 7 * ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                break;
+            case "month":
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                break;
+            case "quarter":
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 3 * ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                break;
+            case "year":
+                wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                break;
+        }
+        return WallToInstant(wall.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 1, wall.Day, wall.Hour, wall.Minute, wall.Second, zone);
     }
 
     /// <summary>
@@ -649,7 +722,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.DateTimeOffset ReviveExpireAt(global::System.DateTimeOffset at, string every, string? tz = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: ReviveExpireAt — unsupported construct: new Date(args) — epoch/string construction is a conversion decision — zero-arg (now) only in the table — no fragment ledger entry for structural hash 0338117a918fa1ed");
+        throw new global::System.NotImplementedException("unresolved conversion: ReviveExpireAt — unsupported construct: switch case-clause without terminal statement — TS case fallthrough is control-flow semantics with no C# mirror — the bounded conversion covers terminal clauses only, never re-plumbed flow — no fragment ledger entry for structural hash 0338117a918fa1ed");
     }
 
     /// <summary>
@@ -668,7 +741,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static string DerivePeriodLabel(string current, string every)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: DerivePeriodLabel — unsupported construct: new Date(args) — epoch/string construction is a conversion decision — zero-arg (now) only in the table — no fragment ledger entry for structural hash d6cd412147c0b305");
+        throw new global::System.NotImplementedException("unresolved conversion: DerivePeriodLabel — unsupported construct: switch case-clause without terminal statement — TS case fallthrough is control-flow semantics with no C# mirror — the bounded conversion covers terminal clauses only, never re-plumbed flow — no fragment ledger entry for structural hash d6cd412147c0b305");
     }
 
     /// <summary>
@@ -854,7 +927,7 @@ public static partial class SequenceMeta
         var d = double.Parse(get("day"), global::System.Globalization.CultureInfo.InvariantCulture);
         var h24 = double.Parse(get("hour"), global::System.Globalization.CultureInfo.InvariantCulture);
         var h12 = h24 % 12 == 0 ? 12 : h24 % 12;
-        return new DatePartsFrame { yyyy = y, yy = y % 100, MM = m, dd = d, q = Math.ceil(m / 3), HH = h24, hh = h12, mm = double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
+        return new DatePartsFrame { yyyy = y, yy = y % 100, MM = m, dd = d, q = (m + 3 - 1) / 3, HH = h24, hh = h12, mm = double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
     }
 
     private static string RenderDateToken(string token, DatePartsFrame p)
@@ -874,6 +947,32 @@ public static partial class SequenceMeta
         return neg ? $"-{(digits)}" : digits;
     }
 
+    private static global::System.DateTimeOffset WallToInstant(int y, int mo, int d, int h, int mi, int s, string tz)
+    {
+        var guess = global::PrimeBrick.Core.JsDate.UtcMs(y, mo - 1, d, h, mi, s);
+        for (int i = 0; i < 4; i++)
+        {
+            var q = DateParts(global::System.DateTimeOffset.FromUnixTimeMilliseconds(guess), tz);
+            var wall = global::PrimeBrick.Core.JsDate.UtcMs(q.yyyy, q.MM - 1, q.dd, q.HH, q.mm, q.ss);
+            var diff = global::PrimeBrick.Core.JsDate.UtcMs(y, mo - 1, d, h, mi, s) - wall;
+            if (diff == 0)
+            {
+                break;
+            }
+            guess += diff;
+        }
+        return global::System.DateTimeOffset.FromUnixTimeMilliseconds(guess);
+    }
+
+    private static IsoWeekPartsFrame IsoWeekParts(global::System.DateTimeOffset d)
+    {
+        var thu = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(d.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(d), d.Day));
+        thu = global::PrimeBrick.Core.JsDate.WithUtcDay(thu, thu.Day + (3 - (global::PrimeBrick.Core.JsDate.UtcDayOfWeek(thu) + 6) % 7));
+        var wy = thu.Year;
+        var wn = (global::PrimeBrick.Core.JsDate.EpochMs(thu) - global::PrimeBrick.Core.JsDate.UtcMs(wy, 0, 1)) / 86_400_000 / 7 + 1;
+        return new IsoWeekPartsFrame { wy = wy, wn = wn };
+    }
+
     private static TokenCtxFrame TokenCtx(SequenceTokenContext ctx)
     {
         return new TokenCtxFrame { counter = ctx?.counter ?? ((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("counter"), at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("partitions")), Spread.Enumerate(ctx?.partitions)) };
@@ -885,39 +984,52 @@ public sealed class DatePartsFrame
 
     /// <summary>Wire field yyyy.</summary>
 
-    public double yyyy;
+    public int yyyy;
 
     /// <summary>Wire field yy.</summary>
 
-    public double yy;
+    public int yy;
 
     /// <summary>Wire field MM.</summary>
 
-    public double MM;
+    public int MM;
 
     /// <summary>Wire field dd.</summary>
 
-    public double dd;
+    public int dd;
 
     /// <summary>Wire field q.</summary>
 
-    public double q;
+    public int q;
 
     /// <summary>Wire field HH.</summary>
 
-    public double HH;
+    public int HH;
 
     /// <summary>Wire field hh.</summary>
 
-    public double hh;
+    public int hh;
 
     /// <summary>Wire field mm.</summary>
 
-    public double mm;
+    public int mm;
 
     /// <summary>Wire field ss.</summary>
 
-    public double ss;
+    public int ss;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class IsoWeekPartsFrame
+{
+
+    /// <summary>Wire field wy.</summary>
+
+    public int wy;
+
+    /// <summary>Wire field wn.</summary>
+
+    public int wn;
 
 }
 /// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
@@ -938,7 +1050,7 @@ public sealed class TokenCtxFrame
 
     /// <summary>Wire field partitions.</summary>
 
-    public object? partitions;
+    public global::System.Collections.Generic.Dictionary<string, string> partitions = null!;
 
 }
 /// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
@@ -947,7 +1059,7 @@ public sealed class ParseReviveIntervalFrame
 
     /// <summary>Wire field count.</summary>
 
-    public double count;
+    public int count;
 
     /// <summary>Wire field unit.</summary>
 
