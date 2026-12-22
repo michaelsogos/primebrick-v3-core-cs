@@ -348,7 +348,7 @@ public sealed class SequenceSegment
 
     /// <summary>Union case field token.</summary>
 
-    public object? token;
+    public string? token;
 
     /// <summary>Union case field slot.</summary>
 
@@ -623,7 +623,7 @@ public static partial class SequenceMeta
         var iv = ParseReviveInterval(text);
         if (iv is not null)
         {
-            return Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["kind"] = "interval" }, Spread.Enumerate(iv));
+            return new ReviveSpec { kind = "interval", count = iv.count, unit = iv.unit };
         }
         var at = ParseInstantLiteral(text, ReviveAtRe);
         return at is not null ? new ReviveSpec { kind = "at", at = at } : null;
@@ -637,7 +637,7 @@ public static partial class SequenceMeta
         var iv = ParseReviveInterval(text);
         if (iv is not null)
         {
-            return Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["kind"] = "interval" }, Spread.Enumerate(iv));
+            return new ReviveSpec { kind = "interval", count = iv.count, unit = iv.unit };
         }
         var at = ParseInstantLiteral(text, ReviveUntilRe);
         return at is not null ? new ReviveSpec { kind = "at", at = at } : null;
@@ -659,7 +659,7 @@ public static partial class SequenceMeta
         }
         if (spec.kind == "interval")
         {
-            return new ParseReviveIntervalFrame { count = ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("count"), unit = ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("unit") };
+            return new ParseReviveIntervalFrame { count = spec.count.Value, unit = spec.unit };
         }
         if (period_kind == "none")
         {
@@ -684,28 +684,28 @@ public static partial class SequenceMeta
         }
         if (spec.kind == "at")
         {
-            return ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("at");
+            return spec.at.Value;
         }
         var iv = spec;
         var zone = tz ?? "UTC";
         var p = DateParts(at, zone);
         var wall = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(p.yyyy, p.MM - 1, p.dd, p.HH, p.mm, p.ss));
-        switch (((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("unit"))
+        switch (iv.unit)
         {
             case "day":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + iv.count.Value);
                 break;
             case "week":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + 7 * ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + 7 * iv.count.Value);
                 break;
             case "month":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + iv.count.Value);
                 break;
             case "quarter":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 3 * ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 3 * iv.count.Value);
                 break;
             case "year":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + ((global::PrimeBrick.Core.ExtJsonObject)iv).GetOrNull("count"));
+                wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + iv.count.Value);
                 break;
         }
         return WallToInstant(wall.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 1, wall.Day, wall.Hour, wall.Minute, wall.Second, zone);
@@ -751,34 +751,34 @@ public static partial class SequenceMeta
     /// </summary>
     public static string RenderSequenceValue(SequencePattern pattern, global::System.Numerics.BigInteger counter, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
     {
-        var parts = global::System.Linq.Enumerable.Any(pattern.segments, s => s.kind == "date" || ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "time") ? DateParts(at, ((global::PrimeBrick.Core.ExtJsonObject)opts).GetOrNull("tz")) : null;
+        var parts = global::System.Linq.Enumerable.Any(pattern.segments, s => s.kind == "date" || s.kind == "time") ? DateParts(at, opts?.tz) : null;
         var @out = "";
         foreach (var seg in pattern.segments)
         {
             if (seg.kind == "literal")
             {
-                @out += ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text");
+                @out += seg.text;
             }
-            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter")
+            else if (seg.kind == "counter")
             {
-                @out += RenderCounter(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"), counter);
+                @out += RenderCounter(seg.width.Value, counter);
             }
-            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time")
+            else if (seg.kind == "time")
             {
-                @out += RenderTimeToken(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"), parts!);
+                @out += RenderTimeToken(seg.token, parts!);
             }
-            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "sez")
+            else if (seg.kind == "sez")
             {
-                var v = ((global::PrimeBrick.Core.ExtJsonObject)opts).GetOrNull("partitions").MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")!);
+                var v = opts?.partitions.MapGetOrNull((string)seg.slot!);
                 if (v == null)
                 {
-                    throw new global::System.Exception($"sequence render: {{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot"))}}} used but no '{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot"))}' partition supplied");
+                    throw new global::System.Exception($"sequence render: {{{(seg.slot)}}} used but no '{(seg.slot)}' partition supplied");
                 }
                 @out += v;
             }
             else
             {
-                @out += RenderDateToken(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"), parts!);
+                @out += RenderDateToken(seg.token, parts!);
             }
         }
         return @out;
@@ -818,19 +818,19 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.Collections.Generic.List<SequenceTokenSpec> SequenceTokenCatalog()
     {
-        global::System.Collections.Generic.List<SequenceTokenSpec> specs = [new SequenceTokenSpec { id = "seq", key = "seq", insert = "{seq}", kind = "counter", slot = "seq", example = ctx => RenderCounter(0, ((global::PrimeBrick.Core.ExtJsonObject)TokenCtx(ctx)).GetOrNull("counter")) }];
+        global::System.Collections.Generic.List<SequenceTokenSpec> specs = [new SequenceTokenSpec { id = "seq", key = "seq", insert = "{seq}", kind = "counter", slot = "seq", example = ctx => RenderCounter(0, TokenCtx(ctx).counter) }];
         foreach (var t in new string[] { "yyyy", "yy", "MM", "dd", "q" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = t.ToLowerInvariant(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = t.ToLowerInvariant(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(c.at, c.tz));} });
         }
         global::System.Collections.Generic.Dictionary<string, string> TIME_KEYS = new global::System.Collections.Generic.Dictionary<string, string> { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
         foreach (var t in new string[] { "HH", "hh", "mm", "ss" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS.MapGetOrNull((string)t!)!, insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("at"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("tz")));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS.MapGetOrNull((string)t!)!, insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(c.at, c.tz));} });
         }
         foreach (var s in new string[] { "sez", "sez2", "sez3" })
         {
-            specs.Add(new SequenceTokenSpec { id = s, key = s, insert = $"{{{(s)}}}", kind = "sez", slot = s, example = ctx => ((global::PrimeBrick.Core.ExtJsonObject)TokenCtx(ctx)).GetOrNull("partitions")[s] });
+            specs.Add(new SequenceTokenSpec { id = s, key = s, insert = $"{{{(s)}}}", kind = "sez", slot = s, example = ctx => TokenCtx(ctx).partitions[s] });
         }
         specs.AddRange(new[] { new SequenceTokenSpec { id = "brace_open", key = "brace_open", insert = "{{", kind = "literal", example = __pad0 => "{" }, new SequenceTokenSpec { id = "brace_close", key = "brace_close", insert = "}}", kind = "literal", example = __pad0 => "}" } });
         return specs;
