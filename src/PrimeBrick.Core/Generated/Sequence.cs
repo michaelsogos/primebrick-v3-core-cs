@@ -122,9 +122,9 @@ public static class Spread
 /// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
 public static class MapAccess
 {
-    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
-    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
-        => map.TryGetValue(key, out var v) ? v : default;
+    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror. The receiver itself is null-tolerant: a null map mirrors the undefined receiver of the reference's ?. chains — absence propagates as absence, never a throw.</summary>
+    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V>? map, K key) where K : notnull
+        => map is not null && map.TryGetValue(key, out var v) ? v : default;
     /// <summary>Set and return the map — the exact JS Map.set chain mirror (set returns the map for chaining; the C# indexer assignment yields the value, never the receiver).</summary>
     public static global::System.Collections.Generic.Dictionary<K, V> MapSetChain<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key, V value) where K : notnull
     {
@@ -659,7 +659,7 @@ public static partial class SequenceMeta
         }
         if (spec.kind == "interval")
         {
-            return new ParseReviveIntervalFrame { count = spec.count.Value, unit = spec.unit };
+            return new ParseReviveIntervalFrame { count = spec.count!.Value, unit = spec.unit! };
         }
         if (period_kind == "none")
         {
@@ -684,28 +684,28 @@ public static partial class SequenceMeta
         }
         if (spec.kind == "at")
         {
-            return spec.at.Value;
+            return spec.at!.Value;
         }
         var iv = spec;
         var zone = tz ?? "UTC";
         var p = DateParts(at, zone);
         var wall = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(p.yyyy, p.MM - 1, p.dd, p.HH, p.mm, p.ss));
-        switch (iv.unit)
+        switch (iv.unit!)
         {
             case "day":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + iv.count.Value);
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + iv.count!.Value);
                 break;
             case "week":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + 7 * iv.count.Value);
+                wall = global::PrimeBrick.Core.JsDate.WithUtcDay(wall, wall.Day + 7 * iv.count!.Value);
                 break;
             case "month":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + iv.count.Value);
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + iv.count!.Value);
                 break;
             case "quarter":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 3 * iv.count.Value);
+                wall = global::PrimeBrick.Core.JsDate.WithUtcMonth(wall, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 3 * iv.count!.Value);
                 break;
             case "year":
-                wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + iv.count.Value);
+                wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + iv.count!.Value);
                 break;
         }
         return WallToInstant(wall.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 1, wall.Day, wall.Hour, wall.Minute, wall.Second, zone);
@@ -757,28 +757,28 @@ public static partial class SequenceMeta
         {
             if (seg.kind == "literal")
             {
-                @out += seg.text;
+                @out += seg.text!;
             }
             else if (seg.kind == "counter")
             {
-                @out += RenderCounter(seg.width.Value, counter);
+                @out += RenderCounter(seg.width!.Value, counter);
             }
             else if (seg.kind == "time")
             {
-                @out += RenderTimeToken(seg.token, parts!);
+                @out += RenderTimeToken(seg.token!, parts!);
             }
             else if (seg.kind == "sez")
             {
                 var v = opts?.partitions.MapGetOrNull((string)seg.slot!);
                 if (v == null)
                 {
-                    throw new global::System.Exception($"sequence render: {{{(seg.slot)}}} used but no '{(seg.slot)}' partition supplied");
+                    throw new global::System.Exception($"sequence render: {{{(seg.slot!)}}} used but no '{(seg.slot!)}' partition supplied");
                 }
                 @out += v;
             }
             else
             {
-                @out += RenderDateToken(seg.token, parts!);
+                @out += RenderDateToken(seg.token!, parts!);
             }
         }
         return @out;
@@ -918,10 +918,10 @@ public static partial class SequenceMeta
         return global::System.Convert.ToString(n, global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0');
     }
 
-    private static DatePartsFrame DateParts(global::System.DateTimeOffset at, string tz)
+    private static DatePartsFrame DateParts(global::System.DateTimeOffset at, string? tz)
     {
         var parts = global::PrimeBrick.Core.IntlDateTime.FormatToParts(at, tz ?? "UTC");
-        global::System.Func<string, string> get = t => global::System.Linq.Enumerable.FirstOrDefault(parts, p => p.type == t).value ?? "";
+        global::System.Func<string, string> get = t => global::System.Linq.Enumerable.FirstOrDefault(parts, p => p.type == t)?.value ?? "";
         var y = double.Parse(get("year"), global::System.Globalization.CultureInfo.InvariantCulture);
         var m = double.Parse(get("month"), global::System.Globalization.CultureInfo.InvariantCulture);
         var d = double.Parse(get("day"), global::System.Globalization.CultureInfo.InvariantCulture);
@@ -973,7 +973,7 @@ public static partial class SequenceMeta
         return new IsoWeekPartsFrame { wy = wy, wn = (int)wn };
     }
 
-    private static TokenCtxFrame TokenCtx(SequenceTokenContext ctx)
+    private static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
     {
         return new TokenCtxFrame { counter = ctx?.counter ?? ((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("counter"), at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("partitions")), Spread.Enumerate(ctx?.partitions)) };
     }
