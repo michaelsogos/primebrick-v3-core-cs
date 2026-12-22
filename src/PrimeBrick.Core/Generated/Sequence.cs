@@ -165,7 +165,7 @@ public sealed class SequencePattern
 
     /// <summary>Wire field counter_width.</summary>
 
-    public double counter_width;
+    public int counter_width;
 
     /// <summary>Wire field period_kind.</summary>
 
@@ -226,7 +226,7 @@ public sealed class SequenceTokenSpec
 
     /// <summary>Wire field kind.</summary>
 
-    public object? kind;
+    public string kind = null!;
 
     /// <summary>Wire field slot.</summary>
 
@@ -344,7 +344,7 @@ public sealed class SequenceSegment
 
     /// <summary>Union case field width.</summary>
 
-    public double? width;
+    public int? width;
 
     /// <summary>Union case field token.</summary>
 
@@ -368,7 +368,7 @@ public sealed class ReviveSpec
 
     /// <summary>Union case field count.</summary>
 
-    public double? count;
+    public int? count;
 
     /// <summary>Union case field unit.</summary>
 
@@ -456,7 +456,7 @@ public static partial class SequenceMeta
                         {
                             throw new global::System.Exception($"sequence pattern: {{seq:{(token.Substring(4))}}} — width must be an integer 1..{(MaxCounterWidth)}");
                         }
-                        counter_width = w;
+                        counter_width = (int)w;
                     }
                     segments.Add(new SequenceSegment { kind = "counter", width = counter_width });
                 }
@@ -927,7 +927,7 @@ public static partial class SequenceMeta
         var d = double.Parse(get("day"), global::System.Globalization.CultureInfo.InvariantCulture);
         var h24 = double.Parse(get("hour"), global::System.Globalization.CultureInfo.InvariantCulture);
         var h12 = h24 % 12 == 0 ? 12 : h24 % 12;
-        return new DatePartsFrame { yyyy = y, yy = y % 100, MM = m, dd = d, q = (m + 3 - 1) / 3, HH = h24, hh = h12, mm = double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
+        return new DatePartsFrame { yyyy = (int)y, yy = (int)(y % 100), MM = (int)m, dd = (int)d, q = (int)((m + 3 - 1) / 3), HH = (int)h24, hh = (int)h12, mm = (int)double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = (int)double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
     }
 
     private static string RenderDateToken(string token, DatePartsFrame p)
@@ -970,7 +970,7 @@ public static partial class SequenceMeta
         thu = global::PrimeBrick.Core.JsDate.WithUtcDay(thu, thu.Day + (3 - (global::PrimeBrick.Core.JsDate.UtcDayOfWeek(thu) + 6) % 7));
         var wy = thu.Year;
         var wn = (global::PrimeBrick.Core.JsDate.EpochMs(thu) - global::PrimeBrick.Core.JsDate.UtcMs(wy, 0, 1)) / 86_400_000 / 7 + 1;
-        return new IsoWeekPartsFrame { wy = wy, wn = wn };
+        return new IsoWeekPartsFrame { wy = wy, wn = (int)wn };
     }
 
     private static TokenCtxFrame TokenCtx(SequenceTokenContext ctx)
