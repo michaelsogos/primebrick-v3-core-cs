@@ -57,6 +57,10 @@ public static class JsDate
             + ms;
     }
 
+    /// <summary>new Date(string) mirror — parse an RFC3339 instant or yield null on impossible input. The JS constructor never throws: invalid input yields an invalid-date object whose every epoch read is NaN; DateTimeOffset cannot represent invalid dates, so null IS the honest mirror of the invalid state — the reference's validators depend on it (they turn null into descriptive construction errors; a throwing mirror would escape as an unhandled FormatException, the worst kind of inversion). Probe-verified in the pinned container: invariant TryParse recognizes every RFC3339 shape (Z, explicit offsets, fractional seconds, omitted seconds) and rejects exactly the impossible dates JS rejects (Feb 30, month 99). Lenient outside the RFC3339 envelope — the reference gates input through RFC3339_RE before construction, so leniency is unobservable in practice.</summary>
+    public static global::System.DateTimeOffset? ParseOrNull(string s)
+        => global::System.DateTimeOffset.TryParse(s, global::System.Globalization.CultureInfo.InvariantCulture, global::System.Globalization.DateTimeStyles.None, out var v) ? v : null;
+
     /// <summary>setUTCDate mirror — replace the UTC day component with rollover normalization and return the new instant (the mirror is immutable-valued: the caller reassigns, exactly what the mutation meant).</summary>
     public static global::System.DateTimeOffset WithUtcDay(global::System.DateTimeOffset instant, int day)
         => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(instant.Year, instant.Month - 1, day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
@@ -77,6 +81,17 @@ public static class JsDate
 
     /// <summary>getUTCDay mirror — the zero-based weekday index exactly like JavaScript (Sunday is 0) — DayOfWeek's numeric values coincide exactly.</summary>
     public static int UtcDayOfWeek(global::System.DateTimeOffset instant) => (int)instant.DayOfWeek;
+}
+
+/// <summary>Regex exec mirror — JS exec semantics: null on no-match, never an unsuccessful-Match object (the unsuccessful Match would flow through the reference's null checks as a truthy value, silently inverting every no-match path).</summary>
+public static class RegexExec
+{
+    /// <summary>exec mirror — the match on success, null on no-match exactly like JavaScript.</summary>
+    public static global::System.Text.RegularExpressions.Match? Exec(this global::System.Text.RegularExpressions.Regex re, string input)
+    {
+        var m = re.Match(input);
+        return m.Success ? m : null;
+    }
 }
 
 /// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
@@ -607,12 +622,12 @@ public static partial class SequenceMeta
     /// </summary>
     public static ParseReviveIntervalFrame? ParseReviveInterval(string text)
     {
-        var m = ReviveIntervalRe.exec(text);
+        var m = ReviveIntervalRe.Exec(text);
         if (m is null)
         {
             return null;
         }
-        return new ParseReviveIntervalFrame { count = double.Parse(m.Groups[1].Value, global::System.Globalization.CultureInfo.InvariantCulture), unit = m.Groups[2].Value };
+        return new ParseReviveIntervalFrame { count = (int)double.Parse(m.Groups[1].Value, global::System.Globalization.CultureInfo.InvariantCulture), unit = m.Groups[2].Value };
     }
 
     /// <summary>
@@ -945,6 +960,17 @@ public static partial class SequenceMeta
         var neg = counter < global::System.Numerics.BigInteger.Zero;
         var digits = (neg ? -counter : counter).ToString(global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0');
         return neg ? $"-{(digits)}" : digits;
+    }
+
+    private static global::System.DateTimeOffset? ParseInstantLiteral(string text, global::System.Text.RegularExpressions.Regex keywordRe)
+    {
+        var m = keywordRe.Exec(text);
+        if (m is null || !Rfc3339Re.IsMatch(m.Groups[1].Value))
+        {
+            return null;
+        }
+        var d = global::PrimeBrick.Core.JsDate.ParseOrNull(m.Groups[1].Value);
+        return d is null ? null : d;
     }
 
     private static global::System.DateTimeOffset WallToInstant(int y, int mo, int d, int h, int mi, int s, string tz)
