@@ -7,6 +7,36 @@
 
 namespace PrimeBrick.Core;
 
+/// <summary>One typed fragment of a civil-time extraction — the Intl.DateTimeFormatPart mirror: type/value string pair exactly like the platform shape (the reference consumption is stringly-typed by construction).</summary>
+public sealed class IntlPart
+{
+    /// <summary>The part type name — the Intl vocabulary (year/month/day/hour/minute/second).</summary>
+    public string type = "";
+    /// <summary>The formatted part value — invariant numeric text (the reference re-parses every extraction through Number(), so the exact padding is value-preserving and never contractual).</summary>
+    public string value = "";
+}
+
+/// <summary>Civil-time extraction of an instant in an IANA zone — the Intl.DateTimeFormat platform-primitive mirror. Byte-exactness is a platform fact, probe-verified: TimeZoneInfo on Linux reads the same IANA tzdata ICU carries, and the dense randomized probe (200 instants 2020-2040 x 3 zones, DST boundaries included) measured zero divergence in the operational envelope.</summary>
+public static class IntlDateTime
+{
+    /// <summary>Extract the civil parts of <paramref name="instant"/> in <paramref name="timeZone"/> (IANA id) — the bounded en-CA/numeric/h23 shape the reference constructs: year, month, day, hour (0-23), minute, second.</summary>
+    public static global::System.Collections.Generic.List<IntlPart> FormatToParts(global::System.DateTimeOffset instant, string timeZone)
+    {
+        var tz = global::System.TimeZoneInfo.FindSystemTimeZoneById(timeZone);
+        var local = global::System.TimeZoneInfo.ConvertTime(instant, tz);
+        string Inv(int n) => n.ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+        return new global::System.Collections.Generic.List<IntlPart>
+        {
+            new IntlPart { type = "year", value = Inv(local.Year) },
+            new IntlPart { type = "month", value = Inv(local.Month) },
+            new IntlPart { type = "day", value = Inv(local.Day) },
+            new IntlPart { type = "hour", value = Inv(local.Hour) },
+            new IntlPart { type = "minute", value = Inv(local.Minute) },
+            new IntlPart { type = "second", value = Inv(local.Second) },
+        };
+    }
+}
+
 /// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
 public static class Spread
 {
@@ -519,14 +549,28 @@ public static partial class SequenceMeta
         switch (kind)
         {
             case "year":
-                return global::System.Convert.ToString(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yyyy"), global::System.Globalization.CultureInfo.InvariantCulture);
+                return global::System.Convert.ToString(p.yyyy, global::System.Globalization.CultureInfo.InvariantCulture);
             case "quarter":
-                return $"{(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yyyy"))}-Q{(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("q"))}";
+                return $"{(p.yyyy)}-Q{(p.q)}";
             case "month":
-                return $"{(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yyyy"))}-{(Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("MM")))}";
+                return $"{(p.yyyy)}-{(Pad2(p.MM))}";
             case "day":
-                return $"{(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yyyy"))}-{(Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("MM")))}-{(Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("dd")))}";
+                return $"{(p.yyyy)}-{(Pad2(p.MM))}-{(Pad2(p.dd))}";
         }
+    }
+
+    /// <summary>
+    /// Parse a `'N unit'` revive interval — null on anything outside the
+    /// closed format (validators turn null into the construction error).
+    /// </summary>
+    public static ParseReviveIntervalFrame? ParseReviveInterval(string text)
+    {
+        var m = ReviveIntervalRe.exec(text);
+        if (m is null)
+        {
+            return null;
+        }
+        return new ParseReviveIntervalFrame { count = double.Parse(m.Groups[1].Value, global::System.Globalization.CultureInfo.InvariantCulture), unit = m.Groups[2].Value };
     }
 
     /// <summary>
@@ -555,6 +599,31 @@ public static partial class SequenceMeta
         }
         var at = ParseInstantLiteral(text, ReviveUntilRe);
         return at is not null ? new ReviveSpec { kind = "at", at = at } : null;
+    }
+
+    /// <summary>
+    /// The interval a successor's sez label advances by — the authored
+    /// interval itself, or `'1 &lt;period_kind&gt;'` under an `'at'` pin (the
+    /// pattern's own grain is the natural advance — `'26'`→`'27'` under a
+    /// yearly pattern). `null` when the spec is unparseable or `'at'` meets
+    /// a period-free pattern (`period_kind:'none'` — no grain to advance).
+    /// </summary>
+    public static ParseReviveIntervalFrame? ReviveAdvanceSpec(string every, string period_kind)
+    {
+        var spec = ParseReviveSpec(every);
+        if (spec is null)
+        {
+            return null;
+        }
+        if (spec.kind == "interval")
+        {
+            return new ParseReviveIntervalFrame { count = ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("count"), unit = ((global::PrimeBrick.Core.ExtJsonObject)spec).GetOrNull("unit") };
+        }
+        if (period_kind == "none")
+        {
+            return null;
+        }
+        return new ParseReviveIntervalFrame { count = 1, unit = period_kind };
     }
 
     /// <summary>
@@ -600,6 +669,72 @@ public static partial class SequenceMeta
     public static string DerivePeriodLabel(string current, string every)
     {
         throw new global::System.NotImplementedException("unresolved conversion: DerivePeriodLabel — unsupported construct: new Date(args) — epoch/string construction is a conversion decision — zero-arg (now) only in the table — no fragment ledger entry for structural hash d6cd412147c0b305");
+    }
+
+    /// <summary>
+    /// Render ONE counter value through the pattern. Padding is min-width:
+    /// `String(abs(counter)).padStart(width,"0")`; a negative counter renders
+    /// the sign before the digits (`-0042`) — honest, never truncated.
+    /// </summary>
+    public static string RenderSequenceValue(SequencePattern pattern, global::System.Numerics.BigInteger counter, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
+    {
+        var parts = global::System.Linq.Enumerable.Any(pattern.segments, s => s.kind == "date" || ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "time") ? DateParts(at, ((global::PrimeBrick.Core.ExtJsonObject)opts).GetOrNull("tz")) : null;
+        var @out = "";
+        foreach (var seg in pattern.segments)
+        {
+            if (seg.kind == "literal")
+            {
+                @out += ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text");
+            }
+            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter")
+            {
+                @out += RenderCounter(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"), counter);
+            }
+            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time")
+            {
+                @out += RenderTimeToken(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"), parts!);
+            }
+            else if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "sez")
+            {
+                var v = ((global::PrimeBrick.Core.ExtJsonObject)opts).GetOrNull("partitions").MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")!);
+                if (v == null)
+                {
+                    throw new global::System.Exception($"sequence render: {{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot"))}}} used but no '{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot"))}' partition supplied");
+                }
+                @out += v;
+            }
+            else
+            {
+                @out += RenderDateToken(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"), parts!);
+            }
+        }
+        return @out;
+    }
+
+    /// <summary>
+    /// Render the full code series for `count` items starting at `first` —
+    /// `codes[i] = render(first + i*step)`. THE shared function: the FE calls
+    /// it for forecast display, the BE calls it inside the claim transaction
+    /// for the actual assignment. `count === 0` → `[]`.
+    /// </summary>
+    public static global::System.Collections.Generic.List<string> RenderSequenceRange(SequencePattern pattern, global::System.Numerics.BigInteger first, global::System.Numerics.BigInteger step, double count, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: RenderSequenceRange — unsupported construct: new Array(...) — no target type in the constructor table — no fragment ledger entry for structural hash bc5dc28dfff7591c");
+    }
+
+    /// <summary>
+    /// Forecast `{first, last}` — what the bulk editor shows before apply.
+    /// For a persisted sequence `first` is the counter read WITHOUT
+    /// incrementing (optimistic preview; a concurrent claim may shift it —
+    /// the claim RETURNING is the only truth).
+    /// </summary>
+    public static SequencePreviewFrame SequencePreview(SequencePattern pattern, global::System.Numerics.BigInteger first, global::System.Numerics.BigInteger step, double count, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
+    {
+        if (count <= 0)
+        {
+            return new SequencePreviewFrame { first = null, last = null };
+        }
+        return new SequencePreviewFrame { first = RenderSequenceValue(pattern, first, at, opts), last = RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)(count - 1)) * step, at, opts) };
     }
 
     /// <summary>
@@ -710,14 +845,26 @@ public static partial class SequenceMeta
         return global::System.Convert.ToString(n, global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0');
     }
 
-    private static string RenderDateToken(string token, ReturnType<object?> p)
+    private static DatePartsFrame DateParts(global::System.DateTimeOffset at, string tz)
     {
-        return token == "yyyy" ? global::System.Convert.ToString(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yyyy"), global::System.Globalization.CultureInfo.InvariantCulture) : token == "yy" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("yy")) : token == "MM" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("MM")) : token == "dd" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("dd")) : $"Q{(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("q"))}";
+        var parts = global::PrimeBrick.Core.IntlDateTime.FormatToParts(at, tz ?? "UTC");
+        global::System.Func<string, string> get = t => global::System.Linq.Enumerable.FirstOrDefault(parts, p => p.type == t).value ?? "";
+        var y = double.Parse(get("year"), global::System.Globalization.CultureInfo.InvariantCulture);
+        var m = double.Parse(get("month"), global::System.Globalization.CultureInfo.InvariantCulture);
+        var d = double.Parse(get("day"), global::System.Globalization.CultureInfo.InvariantCulture);
+        var h24 = double.Parse(get("hour"), global::System.Globalization.CultureInfo.InvariantCulture);
+        var h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+        return new DatePartsFrame { yyyy = y, yy = y % 100, MM = m, dd = d, q = Math.ceil(m / 3), HH = h24, hh = h12, mm = double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
     }
 
-    private static string RenderTimeToken(string token, ReturnType<object?> p)
+    private static string RenderDateToken(string token, DatePartsFrame p)
     {
-        return token == "HH" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("HH")) : token == "hh" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("hh")) : token == "mm" ? Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("mm")) : Pad2(((global::PrimeBrick.Core.ExtJsonObject)p).GetOrNull("ss"));
+        return token == "yyyy" ? global::System.Convert.ToString(p.yyyy, global::System.Globalization.CultureInfo.InvariantCulture) : token == "yy" ? Pad2(p.yy) : token == "MM" ? Pad2(p.MM) : token == "dd" ? Pad2(p.dd) : $"Q{(p.q)}";
+    }
+
+    private static string RenderTimeToken(string token, DatePartsFrame p)
+    {
+        return token == "HH" ? Pad2(p.HH) : token == "hh" ? Pad2(p.hh) : token == "mm" ? Pad2(p.mm) : Pad2(p.ss);
     }
 
     private static string RenderCounter(int width, global::System.Numerics.BigInteger counter)
@@ -727,4 +874,110 @@ public static partial class SequenceMeta
         return neg ? $"-{(digits)}" : digits;
     }
 
+    private static TokenCtxFrame TokenCtx(SequenceTokenContext ctx)
+    {
+        return new TokenCtxFrame { counter = ctx?.counter ?? ((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("counter"), at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)TokenExampleDefaults).GetOrNull("partitions")), Spread.Enumerate(ctx?.partitions)) };
+    }
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class DatePartsFrame
+{
+
+    /// <summary>Wire field yyyy.</summary>
+
+    public double yyyy;
+
+    /// <summary>Wire field yy.</summary>
+
+    public double yy;
+
+    /// <summary>Wire field MM.</summary>
+
+    public double MM;
+
+    /// <summary>Wire field dd.</summary>
+
+    public double dd;
+
+    /// <summary>Wire field q.</summary>
+
+    public double q;
+
+    /// <summary>Wire field HH.</summary>
+
+    public double HH;
+
+    /// <summary>Wire field hh.</summary>
+
+    public double hh;
+
+    /// <summary>Wire field mm.</summary>
+
+    public double mm;
+
+    /// <summary>Wire field ss.</summary>
+
+    public double ss;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class TokenCtxFrame
+{
+
+    /// <summary>Wire field counter.</summary>
+
+    public global::System.Numerics.BigInteger counter;
+
+    /// <summary>Wire field at.</summary>
+
+    public global::System.DateTimeOffset at;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field partitions.</summary>
+
+    public object? partitions;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ParseReviveIntervalFrame
+{
+
+    /// <summary>Wire field count.</summary>
+
+    public double count;
+
+    /// <summary>Wire field unit.</summary>
+
+    public string unit = null!;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class RenderSequenceValueOptsFrame
+{
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field partitions.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string>? partitions;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class SequencePreviewFrame
+{
+
+    /// <summary>Wire field first.</summary>
+
+    public string? first;
+
+    /// <summary>Wire field last.</summary>
+
+    public string? last;
+
+}
 }
