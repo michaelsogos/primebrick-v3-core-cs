@@ -117,6 +117,28 @@ public sealed class OrderedSet<T> : global::System.Collections.Generic.IEnumerab
     global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => entries.GetEnumerator();
 }
 
+/// <summary>Carrier converted from the reference internal interface Scope.</summary>
+public sealed class Scope
+{
+
+    /// <summary>Wire field obj.</summary>
+
+    public bool obj;
+
+    /// <summary>Wire field st.</summary>
+
+    public string st = null!;
+
+    /// <summary>Wire field first.</summary>
+
+    public bool first;
+
+    /// <summary>Wire field keys.</summary>
+
+    public OrderedSet<string>? keys;
+
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class ExtJson
 {
@@ -314,13 +336,6 @@ public static partial class ExtJson
         return v;
     }
 
-    private sealed class Scope
-    {
-        public bool obj;
-        public string st = "";
-        public bool first;
-        public OrderedSet<string>? keys;
-    }
     private sealed class IntBox
     {
         public int i; // verbatim member — the mutation box mirrors a TS { i } frame, never renames

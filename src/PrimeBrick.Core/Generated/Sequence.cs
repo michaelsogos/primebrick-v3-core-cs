@@ -405,6 +405,138 @@ public sealed class SequenceDirective
 
 }
 
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class DatePartsFrame
+{
+
+    /// <summary>Wire field yyyy.</summary>
+
+    public int yyyy;
+
+    /// <summary>Wire field yy.</summary>
+
+    public int yy;
+
+    /// <summary>Wire field MM.</summary>
+
+    public int MM;
+
+    /// <summary>Wire field dd.</summary>
+
+    public int dd;
+
+    /// <summary>Wire field q.</summary>
+
+    public int q;
+
+    /// <summary>Wire field HH.</summary>
+
+    public int HH;
+
+    /// <summary>Wire field hh.</summary>
+
+    public int hh;
+
+    /// <summary>Wire field mm.</summary>
+
+    public int mm;
+
+    /// <summary>Wire field ss.</summary>
+
+    public int ss;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class IsoWeekPartsFrame
+{
+
+    /// <summary>Wire field wy.</summary>
+
+    public int wy;
+
+    /// <summary>Wire field wn.</summary>
+
+    public int wn;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class TokenCtxFrame
+{
+
+    /// <summary>Wire field counter.</summary>
+
+    public global::System.Numerics.BigInteger counter;
+
+    /// <summary>Wire field at.</summary>
+
+    public global::System.DateTimeOffset at;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field partitions.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string> partitions = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ParseReviveIntervalFrame
+{
+
+    /// <summary>Wire field count.</summary>
+
+    public int count;
+
+    /// <summary>Wire field unit.</summary>
+
+    public string unit = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class RenderSequenceValueOptsFrame
+{
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field partitions.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string>? partitions;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class SequencePreviewFrame
+{
+
+    /// <summary>Wire field first.</summary>
+
+    public string? first;
+
+    /// <summary>Wire field last.</summary>
+
+    public string? last;
+
+}
+
+/// <summary>Deterministic data object converted from the reference exported const sequenceTokenExampleDefaults — public data surface, values verbatim.</summary>
+public static class SequenceTokenExampleDefaults
+{
+
+    /// <summary>Data member counter — deterministic reference value.</summary>
+    public static readonly global::System.Numerics.BigInteger counter = new global::System.Numerics.BigInteger(42);
+
+    /// <summary>Data member partitions — deterministic reference value.</summary>
+    public static readonly global::System.Collections.Generic.Dictionary<string, string> partitions = new global::System.Collections.Generic.Dictionary<string, string> { ["sez"] = "A", ["sez2"] = "01", ["sez3"] = "X" };
+
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class SequenceMeta
 {
@@ -439,14 +571,6 @@ public static partial class SequenceMeta
         new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY", grain = 4 },
         new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{2}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YY", grain = 4 },
     };
-    /// <summary>Public deterministic-data constant converted from the reference module — see source fingerprint in the file header.</summary>
-    public static class SequenceTokenExampleDefaults
-    {
-        /// <summary>Data member counter — deterministic reference value.</summary>
-        public static readonly global::System.Numerics.BigInteger counter = new global::System.Numerics.BigInteger(42);
-        /// <summary>Data member partitions — deterministic reference value.</summary>
-        public static readonly global::System.Collections.Generic.Dictionary<string, string> partitions = new global::System.Collections.Generic.Dictionary<string, string> { ["sez"] = "A", ["sez2"] = "01", ["sez3"] = "X" };
-    }
     private static class TokenExampleDefaults
     {
         public static global::System.Numerics.BigInteger counter => SequenceTokenExampleDefaults.counter;
@@ -1172,118 +1296,4 @@ public static partial class SequenceMeta
         return new TokenCtxFrame { counter = ctx?.counter ?? TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(TokenExampleDefaults.partitions, ctx?.partitions) };
     }
 
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class DatePartsFrame
-{
-
-    /// <summary>Wire field yyyy.</summary>
-
-    public int yyyy;
-
-    /// <summary>Wire field yy.</summary>
-
-    public int yy;
-
-    /// <summary>Wire field MM.</summary>
-
-    public int MM;
-
-    /// <summary>Wire field dd.</summary>
-
-    public int dd;
-
-    /// <summary>Wire field q.</summary>
-
-    public int q;
-
-    /// <summary>Wire field HH.</summary>
-
-    public int HH;
-
-    /// <summary>Wire field hh.</summary>
-
-    public int hh;
-
-    /// <summary>Wire field mm.</summary>
-
-    public int mm;
-
-    /// <summary>Wire field ss.</summary>
-
-    public int ss;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class IsoWeekPartsFrame
-{
-
-    /// <summary>Wire field wy.</summary>
-
-    public int wy;
-
-    /// <summary>Wire field wn.</summary>
-
-    public int wn;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class TokenCtxFrame
-{
-
-    /// <summary>Wire field counter.</summary>
-
-    public global::System.Numerics.BigInteger counter;
-
-    /// <summary>Wire field at.</summary>
-
-    public global::System.DateTimeOffset at;
-
-    /// <summary>Wire field tz.</summary>
-
-    public string? tz;
-
-    /// <summary>Wire field partitions.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string> partitions = null!;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class ParseReviveIntervalFrame
-{
-
-    /// <summary>Wire field count.</summary>
-
-    public int count;
-
-    /// <summary>Wire field unit.</summary>
-
-    public string unit = null!;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class RenderSequenceValueOptsFrame
-{
-
-    /// <summary>Wire field tz.</summary>
-
-    public string? tz;
-
-    /// <summary>Wire field partitions.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string>? partitions;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class SequencePreviewFrame
-{
-
-    /// <summary>Wire field first.</summary>
-
-    public string? first;
-
-    /// <summary>Wire field last.</summary>
-
-    public string? last;
-
-}
 }
