@@ -970,7 +970,12 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.Collections.Generic.List<string> RenderSequenceRange(SequencePattern pattern, global::System.Numerics.BigInteger first, global::System.Numerics.BigInteger step, double count, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: RenderSequenceRange — unsupported construct: new Array(...) — no target type in the constructor table — no fragment ledger entry for structural hash bc5dc28dfff7591c");
+        var codes = new global::System.Collections.Generic.List<string>(new string[(int)count]);
+        for (int i = 0; i < count; i++)
+        {
+            codes[i] = RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)i) * step, at, opts);
+        }
+        return codes;
     }
 
     /// <summary>
