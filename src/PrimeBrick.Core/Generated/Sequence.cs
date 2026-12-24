@@ -592,7 +592,7 @@ public static partial class SequenceMeta
         var seenDates = new OrderedSet<string>();
         var seenTimes = new OrderedSet<string>();
         var seenSez = new OrderedSet<string>();
-        var counter_width = DefaultCounterWidth;
+        var counter_width = SequenceMeta.DefaultCounterWidth;
         var counters = 0;
         var literal = "";
         global::System.Action flush = () => { if (literal.Length > 0) { segments.Add(new SequenceSegment { kind = "literal", text = literal }); literal = ""; }};
@@ -620,15 +620,15 @@ public static partial class SequenceMeta
                     if (token != "seq")
                     {
                         var w = double.Parse(token.Substring(4), global::System.Globalization.CultureInfo.InvariantCulture);
-                        if (!global::System.Double.IsInteger(w) || w < 1 || w > MaxCounterWidth)
+                        if (!global::System.Double.IsInteger(w) || w < 1 || w > SequenceMeta.MaxCounterWidth)
                         {
-                            throw new global::System.Exception($"sequence pattern: {{seq:{(token.Substring(4))}}} — width must be an integer 1..{(MaxCounterWidth)}");
+                            throw new global::System.Exception($"sequence pattern: {{seq:{(token.Substring(4))}}} — width must be an integer 1..{(SequenceMeta.MaxCounterWidth)}");
                         }
                         counter_width = (int)w;
                     }
                     segments.Add(new SequenceSegment { kind = "counter", width = counter_width });
                 }
-                else if (SezTokens.Contains(token))
+                else if (SequenceMeta.SezTokens.Contains(token))
                 {
                     var t = token;
                     if (seenSez.Contains(t))
@@ -638,7 +638,7 @@ public static partial class SequenceMeta
                     seenSez.Add(t);
                     segments.Add(new SequenceSegment { kind = "sez", slot = t });
                 }
-                else if (DateTokens.Contains(token))
+                else if (SequenceMeta.DateTokens.Contains(token))
                 {
                     var t = token;
                     if (seenDates.Contains(t))
@@ -648,7 +648,7 @@ public static partial class SequenceMeta
                     seenDates.Add(t);
                     segments.Add(new SequenceSegment { kind = "date", token = t });
                 }
-                else if (TimeTokens.Contains(token))
+                else if (SequenceMeta.TimeTokens.Contains(token))
                 {
                     var t = token;
                     if (seenTimes.Contains(t))
@@ -691,8 +691,8 @@ public static partial class SequenceMeta
         string period_kind = "none";
         foreach (var t in seenDates)
         {
-            var p = TokenPeriod.MapGetOrNull((string)t!)!;
-            if (PeriodOrder.IndexOf(p) > PeriodOrder.IndexOf(period_kind))
+            var p = SequenceMeta.TokenPeriod.MapGetOrNull((string)t!)!;
+            if (SequenceMeta.PeriodOrder.IndexOf(p) > SequenceMeta.PeriodOrder.IndexOf(period_kind))
             {
                 period_kind = p;
             }
@@ -712,14 +712,14 @@ public static partial class SequenceMeta
         foreach (var slot in pattern.sez_slots)
         {
             var v = parts.MapGetOrNull((string)slot!);
-            if (!(v is string) || !SezValueRe.IsMatch(v))
+            if (!(v is string) || !SequenceMeta.SezValueRe.IsMatch(v))
             {
                 throw new global::System.Exception($"sequence partitions: {{{(slot)}}} requires field '{(slot)}' — non-empty, charset [A-Za-z0-9_./-]");
             }
         }
         foreach (var k in new global::System.Collections.Generic.List<string>(Spread.Enumerate(parts).Keys))
         {
-            if (!SezTokens.Contains(k))
+            if (!SequenceMeta.SezTokens.Contains(k))
             {
                 throw new global::System.Exception($"sequence partitions: unknown slot '{(k)}'");
             }
@@ -739,7 +739,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static string SequencePartitionKey(SequencePattern _pattern, global::System.Collections.Generic.Dictionary<string, string> partitions)
     {
-        return global::System.String.Join(SezJoin, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(["sez", "sez2", "sez3"], s => partitions.MapGetOrNull((string)s!) ?? "")));
+        return global::System.String.Join(SequenceMeta.SezJoin, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(["sez", "sez2", "sez3"], s => partitions.MapGetOrNull((string)s!) ?? "")));
     }
 
     /// <summary>
@@ -755,7 +755,7 @@ public static partial class SequenceMeta
         {
             return "";
         }
-        var p = DateParts(at, tz);
+        var p = SequenceMeta.DateParts(at, tz);
         switch (kind)
         {
             case "year":
@@ -763,9 +763,9 @@ public static partial class SequenceMeta
             case "quarter":
                 return $"{(p.yyyy)}-Q{(p.q)}";
             case "month":
-                return $"{(p.yyyy)}-{(Pad2(p.MM))}";
+                return $"{(p.yyyy)}-{(SequenceMeta.Pad2(p.MM))}";
             case "day":
-                return $"{(p.yyyy)}-{(Pad2(p.MM))}-{(Pad2(p.dd))}";
+                return $"{(p.yyyy)}-{(SequenceMeta.Pad2(p.MM))}-{(SequenceMeta.Pad2(p.dd))}";
         }
         throw new global::System.InvalidOperationException("unreachable — the switch coverage is compile-time exhaustive in the reference (TS2366); control can never fall out");
     }
@@ -776,7 +776,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static ParseReviveIntervalFrame? ParseReviveInterval(string text)
     {
-        var m = ReviveIntervalRe.Exec(text);
+        var m = SequenceMeta.ReviveIntervalRe.Exec(text);
         if (m is null)
         {
             return null;
@@ -789,12 +789,12 @@ public static partial class SequenceMeta
     /// </summary>
     public static ReviveSpec? ParseReviveSpec(string text)
     {
-        var iv = ParseReviveInterval(text);
+        var iv = SequenceMeta.ParseReviveInterval(text);
         if (iv is not null)
         {
             return new ReviveSpec { kind = "interval", count = iv.count, unit = iv.unit };
         }
-        var at = ParseInstantLiteral(text, ReviveAtRe);
+        var at = SequenceMeta.ParseInstantLiteral(text, SequenceMeta.ReviveAtRe);
         return at is not null ? new ReviveSpec { kind = "at", at = at } : null;
     }
 
@@ -803,12 +803,12 @@ public static partial class SequenceMeta
     /// </summary>
     public static ReviveSpec? ParseGraceSpec(string text)
     {
-        var iv = ParseReviveInterval(text);
+        var iv = SequenceMeta.ParseReviveInterval(text);
         if (iv is not null)
         {
             return new ReviveSpec { kind = "interval", count = iv.count, unit = iv.unit };
         }
-        var at = ParseInstantLiteral(text, ReviveUntilRe);
+        var at = SequenceMeta.ParseInstantLiteral(text, SequenceMeta.ReviveUntilRe);
         return at is not null ? new ReviveSpec { kind = "at", at = at } : null;
     }
 
@@ -821,7 +821,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static ParseReviveIntervalFrame? ReviveAdvanceSpec(string every, string period_kind)
     {
-        var spec = ParseReviveSpec(every);
+        var spec = SequenceMeta.ParseReviveSpec(every);
         if (spec is null)
         {
             return null;
@@ -846,7 +846,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.DateTimeOffset ReviveAddInterval(global::System.DateTimeOffset at, string interval, string? tz = null)
     {
-        var spec = ParseGraceSpec(interval);
+        var spec = SequenceMeta.ParseGraceSpec(interval);
         if (spec is null)
         {
             throw new global::System.Exception($"revive interval: invalid format \"{(interval)}\"");
@@ -857,7 +857,7 @@ public static partial class SequenceMeta
         }
         var iv = spec;
         var zone = tz ?? "UTC";
-        var p = DateParts(at, zone);
+        var p = SequenceMeta.DateParts(at, zone);
         var wall = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(p.yyyy, p.MM - 1, p.dd, p.HH, p.mm, p.ss));
         switch (iv.unit!)
         {
@@ -877,7 +877,7 @@ public static partial class SequenceMeta
                 wall = global::PrimeBrick.Core.JsDate.WithUtcYear(wall, wall.Year + iv.count!.Value);
                 break;
         }
-        return WallToInstant(wall.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 1, wall.Day, wall.Hour, wall.Minute, wall.Second, zone);
+        return SequenceMeta.WallToInstant(wall.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(wall) + 1, wall.Day, wall.Hour, wall.Minute, wall.Second, zone);
     }
 
     /// <summary>
@@ -891,7 +891,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.DateTimeOffset ReviveExpireAt(global::System.DateTimeOffset at, string every, string? tz = null)
     {
-        var spec = ParseReviveSpec(every);
+        var spec = SequenceMeta.ParseReviveSpec(every);
         if (spec is null)
         {
             throw new global::System.Exception($"revive_every: invalid format \"{(every)}\"");
@@ -902,7 +902,7 @@ public static partial class SequenceMeta
         }
         var iv = spec;
         var zone = tz ?? "UTC";
-        var p = DateParts(at, zone);
+        var p = SequenceMeta.DateParts(at, zone);
         var start = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(p.yyyy, p.MM - 1, p.dd));
         switch (iv.unit!)
         {
@@ -944,7 +944,7 @@ public static partial class SequenceMeta
                 start = global::PrimeBrick.Core.JsDate.WithUtcYear(start, start.Year + iv.count!.Value);
                 break;
         }
-        return WallToInstant(start.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(start) + 1, start.Day, 0, 0, 0, zone);
+        return SequenceMeta.WallToInstant(start.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(start) + 1, start.Day, 0, 0, 0, zone);
     }
 
     /// <summary>
@@ -963,14 +963,14 @@ public static partial class SequenceMeta
     /// </summary>
     public static string DerivePeriodLabel(string current, string every)
     {
-        var interval = ParseReviveInterval(every);
+        var interval = SequenceMeta.ParseReviveInterval(every);
         if (interval is null)
         {
             throw new global::System.Exception($"derivePeriodLabel: invalid revive interval \"{(every)}\" — expected 'N (day|week|month|quarter|year)[s]'");
         }
         var count = interval.count;
         var unit = interval.unit;
-        var shape = global::System.Linq.Enumerable.FirstOrDefault(LabelShapes, s => s.re.IsMatch(current));
+        var shape = global::System.Linq.Enumerable.FirstOrDefault(SequenceMeta.LabelShapes, s => s.re.IsMatch(current));
         if (shape?.shape == "YY")
         {
             var n = double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture);
@@ -987,7 +987,7 @@ public static partial class SequenceMeta
         {
             throw new global::System.Exception($"derivePeriodLabel: unparseable period label \"{(current)}\" for '{(every)}'");
         }
-        if (UnitGrain.MapGetOrNull((string)unit!)! < shape.grain)
+        if (SequenceMeta.UnitGrain.MapGetOrNull((string)unit!)! < shape.grain)
         {
             throw new global::System.Exception($"derivePeriodLabel: '{(every)}' is finer than the label shape of \"{(current)}\" — cannot render");
         }
@@ -1000,20 +1000,20 @@ public static partial class SequenceMeta
             case "YYYY":
                 return global::System.Convert.ToString(double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture) + count, global::System.Globalization.CultureInfo.InvariantCulture);
             case "YY":
-                return Pad2((int)((double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture) + count) % 100));
+                return SequenceMeta.Pad2((int)((double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture) + count) % 100));
             case "MM":
                 if (MONTH_DELTA.MapGetOrNull((string)unit!)! % 12 == 0)
                 {
                     throw new global::System.Exception($"derivePeriodLabel: '{(every)}' does not advance the label \"{(current)}\" — bare month shape cannot express it");
                 }
-                return Pad2((int)((double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture) - 1 + MONTH_DELTA.MapGetOrNull((string)unit!)!) % 12 + 1));
+                return SequenceMeta.Pad2((int)((double.Parse(current, global::System.Globalization.CultureInfo.InvariantCulture) - 1 + MONTH_DELTA.MapGetOrNull((string)unit!)!) % 12 + 1));
             case "YYYY-MM":
                 {
                     var destructureSrc1 = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Collections.Generic.List<string>(current.Split('-')), s => global::System.Double.Parse(s, global::System.Globalization.CultureInfo.InvariantCulture)));
                     var y = destructureSrc1[0];
                     var m = destructureSrc1[1];
                     next = addMonths((int)y, (int)m, 1);
-                    return $"{(next.Year)}-{(Pad2(global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(next) + 1))}";
+                    return $"{(next.Year)}-{(SequenceMeta.Pad2(global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(next) + 1))}";
                 }
             case "YYYY-Q":
                 {
@@ -1029,7 +1029,7 @@ public static partial class SequenceMeta
                     var m = destructureSrc2[1];
                     var d = destructureSrc2[2];
                     next = unit == "day" || unit == "week" ? global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs((int)y, (int)(m - 1), (int)d) + (unit == "day" ? count : 7 * count) * DAY_MS) : addMonths((int)y, (int)m, (int)d);
-                    return $"{(next.Year)}-{(Pad2(global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(next) + 1))}-{(Pad2(next.Day))}";
+                    return $"{(next.Year)}-{(SequenceMeta.Pad2(global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(next) + 1))}-{(SequenceMeta.Pad2(next.Day))}";
                 }
             case "YYYY-Www":
                 {
@@ -1039,8 +1039,8 @@ public static partial class SequenceMeta
                     var monday = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.EpochMs(jan4) - (global::PrimeBrick.Core.JsDate.UtcDayOfWeek(jan4) + 6) % 7 * DAY_MS);
                     monday = global::PrimeBrick.Core.JsDate.WithUtcDay(monday, (int)(monday.Day + (wn - 1) * 7));
                     next = unit == "day" || unit == "week" ? global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.EpochMs(monday) + (unit == "day" ? count : 7 * count) * DAY_MS) : addMonths(monday.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(monday) + 1, monday.Day);
-                    var p = IsoWeekParts(next);
-                    return $"{(p.wy)}-W{(Pad2(p.wn))}";
+                    var p = SequenceMeta.IsoWeekParts(next);
+                    return $"{(p.wy)}-W{(SequenceMeta.Pad2(p.wn))}";
                 }
         }
         throw new global::System.Exception($"derivePeriodLabel: '{(every)}' cannot advance a {(shape.shape)} label (\"{(current)}\")");
@@ -1053,7 +1053,7 @@ public static partial class SequenceMeta
     /// </summary>
     public static string RenderSequenceValue(SequencePattern pattern, global::System.Numerics.BigInteger counter, global::System.DateTimeOffset at, RenderSequenceValueOptsFrame? opts = null)
     {
-        var parts = global::System.Linq.Enumerable.Any(pattern.segments, s => s.kind == "date" || s.kind == "time") ? DateParts(at, opts?.tz) : null;
+        var parts = global::System.Linq.Enumerable.Any(pattern.segments, s => s.kind == "date" || s.kind == "time") ? SequenceMeta.DateParts(at, opts?.tz) : null;
         var @out = "";
         foreach (var seg in pattern.segments)
         {
@@ -1063,11 +1063,11 @@ public static partial class SequenceMeta
             }
             else if (seg.kind == "counter")
             {
-                @out += RenderCounter(seg.width!.Value, counter);
+                @out += SequenceMeta.RenderCounter(seg.width!.Value, counter);
             }
             else if (seg.kind == "time")
             {
-                @out += RenderTimeToken(seg.token!, parts!);
+                @out += SequenceMeta.RenderTimeToken(seg.token!, parts!);
             }
             else if (seg.kind == "sez")
             {
@@ -1080,7 +1080,7 @@ public static partial class SequenceMeta
             }
             else
             {
-                @out += RenderDateToken(seg.token!, parts!);
+                @out += SequenceMeta.RenderDateToken(seg.token!, parts!);
             }
         }
         return @out;
@@ -1097,7 +1097,7 @@ public static partial class SequenceMeta
         var codes = new global::System.Collections.Generic.List<string>(new string[(int)count]);
         for (int i = 0; i < count; i++)
         {
-            codes[i] = RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)i) * step, at, opts);
+            codes[i] = SequenceMeta.RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)i) * step, at, opts);
         }
         return codes;
     }
@@ -1114,7 +1114,7 @@ public static partial class SequenceMeta
         {
             return new SequencePreviewFrame { first = null, last = null };
         }
-        return new SequencePreviewFrame { first = RenderSequenceValue(pattern, first, at, opts), last = RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)(count - 1)) * step, at, opts) };
+        return new SequencePreviewFrame { first = SequenceMeta.RenderSequenceValue(pattern, first, at, opts), last = SequenceMeta.RenderSequenceValue(pattern, first + new global::System.Numerics.BigInteger((double)(count - 1)) * step, at, opts) };
     }
 
     /// <summary>
@@ -1125,19 +1125,19 @@ public static partial class SequenceMeta
     /// </summary>
     public static global::System.Collections.Generic.List<SequenceTokenSpec> SequenceTokenCatalog()
     {
-        global::System.Collections.Generic.List<SequenceTokenSpec> specs = [new SequenceTokenSpec { id = "seq", key = "seq", insert = "{seq}", kind = "counter", slot = "seq", example = ctx => RenderCounter(0, TokenCtx(ctx).counter) }];
+        global::System.Collections.Generic.List<SequenceTokenSpec> specs = [new SequenceTokenSpec { id = "seq", key = "seq", insert = "{seq}", kind = "counter", slot = "seq", example = ctx => SequenceMeta.RenderCounter(0, SequenceMeta.TokenCtx(ctx).counter) }];
         foreach (var t in new string[] { "yyyy", "yy", "MM", "dd", "q" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = t.ToLowerInvariant(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderDateToken(t, DateParts(c.at, c.tz));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = t.ToLowerInvariant(), insert = $"{{{(t)}}}", kind = "date", slot = t, example = ctx => { var c = SequenceMeta.TokenCtx(ctx); return SequenceMeta.RenderDateToken(t, SequenceMeta.DateParts(c.at, c.tz));} });
         }
         global::System.Collections.Generic.Dictionary<string, string> TIME_KEYS = new global::System.Collections.Generic.Dictionary<string, string> { ["HH"] = "hh", ["hh"] = "hh12", ["mm"] = "min", ["ss"] = "ss" };
         foreach (var t in new string[] { "HH", "hh", "mm", "ss" })
         {
-            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS.MapGetOrNull((string)t!)!, insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = TokenCtx(ctx); return RenderTimeToken(t, DateParts(c.at, c.tz));} });
+            specs.Add(new SequenceTokenSpec { id = t, key = TIME_KEYS.MapGetOrNull((string)t!)!, insert = $"{{{(t)}}}", kind = "time", slot = t, example = ctx => { var c = SequenceMeta.TokenCtx(ctx); return SequenceMeta.RenderTimeToken(t, SequenceMeta.DateParts(c.at, c.tz));} });
         }
         foreach (var s in new string[] { "sez", "sez2", "sez3" })
         {
-            specs.Add(new SequenceTokenSpec { id = s, key = s, insert = $"{{{(s)}}}", kind = "sez", slot = s, example = ctx => TokenCtx(ctx).partitions[s] });
+            specs.Add(new SequenceTokenSpec { id = s, key = s, insert = $"{{{(s)}}}", kind = "sez", slot = s, example = ctx => SequenceMeta.TokenCtx(ctx).partitions[s] });
         }
         specs.AddRange(new[] { new SequenceTokenSpec { id = "brace_open", key = "brace_open", insert = "{{", kind = "literal", example = __pad0 => "{" }, new SequenceTokenSpec { id = "brace_close", key = "brace_close", insert = "}}", kind = "literal", example = __pad0 => "}" } });
         return specs;
@@ -1173,7 +1173,7 @@ public static partial class SequenceMeta
             {
                 used.Add("seq");
             }
-            else if (DateTokens.Contains(token) || TimeTokens.Contains(token) || SezTokens.Contains(token))
+            else if (SequenceMeta.DateTokens.Contains(token) || SequenceMeta.TimeTokens.Contains(token) || SequenceMeta.SezTokens.Contains(token))
             {
                 used.Add(token);
             }
@@ -1239,12 +1239,12 @@ public static partial class SequenceMeta
 
     private static string RenderDateToken(string token, DatePartsFrame p)
     {
-        return token == "yyyy" ? global::System.Convert.ToString(p.yyyy, global::System.Globalization.CultureInfo.InvariantCulture) : token == "yy" ? Pad2(p.yy) : token == "MM" ? Pad2(p.MM) : token == "dd" ? Pad2(p.dd) : $"Q{(p.q)}";
+        return token == "yyyy" ? global::System.Convert.ToString(p.yyyy, global::System.Globalization.CultureInfo.InvariantCulture) : token == "yy" ? SequenceMeta.Pad2(p.yy) : token == "MM" ? SequenceMeta.Pad2(p.MM) : token == "dd" ? SequenceMeta.Pad2(p.dd) : $"Q{(p.q)}";
     }
 
     private static string RenderTimeToken(string token, DatePartsFrame p)
     {
-        return token == "HH" ? Pad2(p.HH) : token == "hh" ? Pad2(p.hh) : token == "mm" ? Pad2(p.mm) : Pad2(p.ss);
+        return token == "HH" ? SequenceMeta.Pad2(p.HH) : token == "hh" ? SequenceMeta.Pad2(p.hh) : token == "mm" ? SequenceMeta.Pad2(p.mm) : SequenceMeta.Pad2(p.ss);
     }
 
     private static string RenderCounter(int width, global::System.Numerics.BigInteger counter)
@@ -1257,7 +1257,7 @@ public static partial class SequenceMeta
     private static global::System.DateTimeOffset? ParseInstantLiteral(string text, global::System.Text.RegularExpressions.Regex keywordRe)
     {
         var m = keywordRe.Exec(text);
-        if (m is null || !Rfc3339Re.IsMatch(m.Groups[1].Value))
+        if (m is null || !SequenceMeta.Rfc3339Re.IsMatch(m.Groups[1].Value))
         {
             return null;
         }
@@ -1270,7 +1270,7 @@ public static partial class SequenceMeta
         var guess = global::PrimeBrick.Core.JsDate.UtcMs(y, mo - 1, d, h, mi, s);
         for (int i = 0; i < 4; i++)
         {
-            var q = DateParts(global::System.DateTimeOffset.FromUnixTimeMilliseconds(guess), tz);
+            var q = SequenceMeta.DateParts(global::System.DateTimeOffset.FromUnixTimeMilliseconds(guess), tz);
             var wall = global::PrimeBrick.Core.JsDate.UtcMs(q.yyyy, q.MM - 1, q.dd, q.HH, q.mm, q.ss);
             var diff = global::PrimeBrick.Core.JsDate.UtcMs(y, mo - 1, d, h, mi, s) - wall;
             if (diff == 0)
@@ -1293,7 +1293,7 @@ public static partial class SequenceMeta
 
     private static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
     {
-        return new TokenCtxFrame { counter = ctx?.counter ?? TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(TokenExampleDefaults.partitions, ctx?.partitions) };
+        return new TokenCtxFrame { counter = ctx?.counter ?? SequenceMeta.TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(SequenceMeta.TokenExampleDefaults.partitions, ctx?.partitions) };
     }
 
 }

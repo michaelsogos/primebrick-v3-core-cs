@@ -199,8 +199,8 @@ public static partial class ExtJson
     {
         global::System.Collections.Generic.List<int> flags = [];
         global::System.Collections.Generic.List<string> unsafeDigits = [];
-        ValidateStrict(text, flags, unsafeDigits);
-        return BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { i = 0 }, new IntBox { i = 0 });
+        ExtJson.ValidateStrict(text, flags, unsafeDigits);
+        return ExtJson.BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { i = 0 }, new IntBox { i = 0 });
     }
 
     /// <summary>
@@ -313,7 +313,7 @@ public static partial class ExtJson
         {
             for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v).Count; k++)
             {
-                ((global::System.Collections.Generic.List<object?>)v)[k] = BigintWalk(((global::System.Collections.Generic.List<object?>)v)[k], flags, @unsafe, fi, ui);
+                ((global::System.Collections.Generic.List<object?>)v)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.List<object?>)v)[k], flags, @unsafe, fi, ui);
             }
             return v;
         }
@@ -331,7 +331,7 @@ public static partial class ExtJson
                 }
                 continue;
             }
-            rec[k] = BigintWalk(leaf, flags, @unsafe, fi, ui);
+            rec[k] = ExtJson.BigintWalk(leaf, flags, @unsafe, fi, ui);
         }
         return v;
     }
@@ -384,7 +384,7 @@ public static partial class ExtJson
             var c = (int)t[i];
             var top = stack[stack.Count - 1];
             var valPos = top.st == "val";
-            if (c == Quote)
+            if (c == ExtJson.Quote)
             {
                 var j__2 = i + 1;
                 while (true)
@@ -395,7 +395,7 @@ public static partial class ExtJson
                         Fail("unterminated string");
                     }
                     var b = 0;
-                    for (int k = q - 1; (int)t[k] == Bslash; k--)
+                    for (int k = q - 1; (int)t[k] == ExtJson.Bslash; k--)
                     {
                         b++;
                     }
@@ -510,11 +510,11 @@ public static partial class ExtJson
                 top.st = "sep";
                 return;
             }
-            if (!NumLiteral.IsMatch(lit))
+            if (!ExtJson.NumLiteral.IsMatch(lit))
             {
                 Fail($"invalid literal {(lit)}");
             }
-            if (IntToken.IsMatch(lit))
+            if (ExtJson.IntToken.IsMatch(lit))
             {
                 flags.Add(1);
                 if (lit.Length > 15 && !__IsSafeInteger(double.Parse(lit, global::System.Globalization.CultureInfo.InvariantCulture)))
