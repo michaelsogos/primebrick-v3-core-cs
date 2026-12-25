@@ -540,15 +540,15 @@ public static class SequenceTokenExampleDefaults
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class SequenceMeta
 {
-    private const int DefaultCounterWidth = 0;
-    private const int MaxCounterWidth = 19;
-    private static readonly OrderedSet<string> DateTokens = new OrderedSet<string>(new string[] { "yyyy", "yy", "MM", "dd", "q" });
-    private static readonly OrderedSet<string> TimeTokens = new OrderedSet<string>(new string[] { "HH", "hh", "mm", "ss" });
-    private static readonly OrderedSet<string> SezTokens = new OrderedSet<string>(new string[] { "sez", "sez2", "sez3" });
+    internal const int DefaultCounterWidth = 0;
+    internal const int MaxCounterWidth = 19;
+    internal static readonly OrderedSet<string> DateTokens = new OrderedSet<string>(new string[] { "yyyy", "yy", "MM", "dd", "q" });
+    internal static readonly OrderedSet<string> TimeTokens = new OrderedSet<string>(new string[] { "HH", "hh", "mm", "ss" });
+    internal static readonly OrderedSet<string> SezTokens = new OrderedSet<string>(new string[] { "sez", "sez2", "sez3" });
     private static readonly global::System.Collections.Generic.Dictionary<string, string> TokenPeriod = new global::System.Collections.Generic.Dictionary<string, string> { ["yyyy"] = "year", ["yy"] = "year", ["q"] = "quarter", ["MM"] = "month", ["dd"] = "day" };
-    private static readonly global::System.Collections.Generic.List<string> PeriodOrder = new global::System.Collections.Generic.List<string> { "none", "year", "quarter", "month", "day" };
+    internal static readonly global::System.Collections.Generic.List<string> PeriodOrder = new global::System.Collections.Generic.List<string> { "none", "year", "quarter", "month", "day" };
     private static readonly global::System.Text.RegularExpressions.Regex SezValueRe = new(@"^[A-Za-z0-9][A-Za-z0-9_.\-/]*$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
-    private const string SezJoin = "";
+    internal const string SezJoin = "";
     /// <summary>Public deterministic-data constant converted from the reference module — see source fingerprint in the file header.</summary>
     public static readonly global::System.Collections.Generic.List<string> SequenceReviveUnits = new global::System.Collections.Generic.List<string> { "day", "week", "month", "quarter", "year" };
     private static readonly global::System.Text.RegularExpressions.Regex ReviveIntervalRe = new(@"^([0-9]+) (day|week|month|quarter|year)s?$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -556,7 +556,7 @@ public static partial class SequenceMeta
     private static readonly global::System.Text.RegularExpressions.Regex ReviveUntilRe = new(@"^@?until (.+)$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex Rfc3339Re = new(@"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,3})?)?(Z|[+-][0-9]{2}:[0-9]{2})$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Collections.Generic.Dictionary<string, int> UnitGrain = new global::System.Collections.Generic.Dictionary<string, int> { ["day"] = 0, ["week"] = 1, ["month"] = 2, ["quarter"] = 3, ["year"] = 4 };
-    private sealed class LabelShapesEntry
+    internal sealed class LabelShapesEntry
     {
         public global::System.Text.RegularExpressions.Regex re = null!;
         public string shape = null!;
@@ -571,7 +571,7 @@ public static partial class SequenceMeta
         new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{4}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YYYY", grain = 4 },
         new LabelShapesEntry { re = new global::System.Text.RegularExpressions.Regex(@"^[0-9]{2}$", global::System.Text.RegularExpressions.RegexOptions.Compiled), shape = "YY", grain = 4 },
     };
-    private static class TokenExampleDefaults
+    internal static class TokenExampleDefaults
     {
         public static global::System.Numerics.BigInteger counter => SequenceTokenExampleDefaults.counter;
         public static global::System.Collections.Generic.Dictionary<string, string> partitions => SequenceTokenExampleDefaults.partitions;
@@ -1220,12 +1220,12 @@ public static partial class SequenceMeta
         return source;
     }
 
-    private static string Pad2(int n)
+    internal static string Pad2(int n)
     {
         return global::System.Convert.ToString(n, global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0');
     }
 
-    private static DatePartsFrame DateParts(global::System.DateTimeOffset at, string? tz)
+    internal static DatePartsFrame DateParts(global::System.DateTimeOffset at, string? tz)
     {
         var parts = global::PrimeBrick.Core.IntlDateTime.FormatToParts(at, tz ?? "UTC");
         global::System.Func<string, string> get = t => global::System.Linq.Enumerable.FirstOrDefault(parts, p => p.type == t)?.value ?? "";
@@ -1237,24 +1237,24 @@ public static partial class SequenceMeta
         return new DatePartsFrame { yyyy = (int)y, yy = (int)(y % 100), MM = (int)m, dd = (int)d, q = (int)((m + 3 - 1) / 3), HH = (int)h24, hh = (int)h12, mm = (int)double.Parse(get("minute"), global::System.Globalization.CultureInfo.InvariantCulture), ss = (int)double.Parse(get("second"), global::System.Globalization.CultureInfo.InvariantCulture) };
     }
 
-    private static string RenderDateToken(string token, DatePartsFrame p)
+    internal static string RenderDateToken(string token, DatePartsFrame p)
     {
         return token == "yyyy" ? global::System.Convert.ToString(p.yyyy, global::System.Globalization.CultureInfo.InvariantCulture) : token == "yy" ? SequenceMeta.Pad2(p.yy) : token == "MM" ? SequenceMeta.Pad2(p.MM) : token == "dd" ? SequenceMeta.Pad2(p.dd) : $"Q{(p.q)}";
     }
 
-    private static string RenderTimeToken(string token, DatePartsFrame p)
+    internal static string RenderTimeToken(string token, DatePartsFrame p)
     {
         return token == "HH" ? SequenceMeta.Pad2(p.HH) : token == "hh" ? SequenceMeta.Pad2(p.hh) : token == "mm" ? SequenceMeta.Pad2(p.mm) : SequenceMeta.Pad2(p.ss);
     }
 
-    private static string RenderCounter(int width, global::System.Numerics.BigInteger counter)
+    internal static string RenderCounter(int width, global::System.Numerics.BigInteger counter)
     {
         var neg = counter < global::System.Numerics.BigInteger.Zero;
         var digits = (neg ? -counter : counter).ToString(global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(width, '0');
         return neg ? $"-{(digits)}" : digits;
     }
 
-    private static global::System.DateTimeOffset? ParseInstantLiteral(string text, global::System.Text.RegularExpressions.Regex keywordRe)
+    internal static global::System.DateTimeOffset? ParseInstantLiteral(string text, global::System.Text.RegularExpressions.Regex keywordRe)
     {
         var m = keywordRe.Exec(text);
         if (m is null || !SequenceMeta.Rfc3339Re.IsMatch(m.Groups[1].Value))
@@ -1265,7 +1265,7 @@ public static partial class SequenceMeta
         return d is null ? null : d;
     }
 
-    private static global::System.DateTimeOffset WallToInstant(int y, int mo, int d, int h, int mi, int s, string tz)
+    internal static global::System.DateTimeOffset WallToInstant(int y, int mo, int d, int h, int mi, int s, string tz)
     {
         var guess = global::PrimeBrick.Core.JsDate.UtcMs(y, mo - 1, d, h, mi, s);
         for (int i = 0; i < 4; i++)
@@ -1282,7 +1282,7 @@ public static partial class SequenceMeta
         return global::System.DateTimeOffset.FromUnixTimeMilliseconds(guess);
     }
 
-    private static IsoWeekPartsFrame IsoWeekParts(global::System.DateTimeOffset d)
+    internal static IsoWeekPartsFrame IsoWeekParts(global::System.DateTimeOffset d)
     {
         var thu = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs(d.Year, global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(d), d.Day));
         thu = global::PrimeBrick.Core.JsDate.WithUtcDay(thu, thu.Day + (3 - (global::PrimeBrick.Core.JsDate.UtcDayOfWeek(thu) + 6) % 7));
@@ -1291,7 +1291,7 @@ public static partial class SequenceMeta
         return new IsoWeekPartsFrame { wy = wy, wn = (int)wn };
     }
 
-    private static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
+    internal static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
     {
         return new TokenCtxFrame { counter = ctx?.counter ?? SequenceMeta.TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(SequenceMeta.TokenExampleDefaults.partitions, ctx?.partitions) };
     }

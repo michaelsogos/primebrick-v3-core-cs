@@ -142,8 +142,8 @@ public sealed class Scope
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class ExtJson
 {
-    private const int Bslash = 92;
-    private const int Quote = 34;
+    internal const int Bslash = 92;
+    internal const int Quote = 34;
     private static readonly global::System.Text.RegularExpressions.Regex IntToken = new(@"^-?[0-9]+$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex NumLiteral = new(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -293,13 +293,13 @@ public static partial class ExtJson
         return sb.ToString();
     }
 
-    private static void ValidateStrict(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
+    internal static void ValidateStrict(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
     {
         var state = new ValidateStrictState(t, flags, unsafeDigits);
         state.Run();
     }
 
-    private static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
+    internal static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
     {
         if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
         {
@@ -336,12 +336,12 @@ public static partial class ExtJson
         return v;
     }
 
-    private sealed class IntBox
+    internal sealed class IntBox
     {
         public int i; // verbatim member — the mutation box mirrors a TS { i } frame, never renames
     }
 
-    private sealed class ValidateStrictState
+    internal sealed class ValidateStrictState
     {
         private readonly string t;
         private readonly global::System.Collections.Generic.List<int> flags;
