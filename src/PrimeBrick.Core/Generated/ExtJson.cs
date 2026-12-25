@@ -305,17 +305,17 @@ public static partial class ExtJson
         {
             if (v is double && flags[fi.i++] != 0)
             {
-                return __IsSafeInteger(v) ? new global::System.Numerics.BigInteger((double)v) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.i++], global::System.Globalization.CultureInfo.InvariantCulture);
+                return __IsSafeInteger((double)v!) ? new global::System.Numerics.BigInteger((double)v!) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.i++], global::System.Globalization.CultureInfo.InvariantCulture);
             }
             return v;
         }
         if (v is global::System.Collections.Generic.List<object?>)
         {
-            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v).Count; k++)
+            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v!).Count; k++)
             {
-                ((global::System.Collections.Generic.List<object?>)v)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.List<object?>)v)[k], flags, @unsafe, fi, ui);
+                ((global::System.Collections.Generic.List<object?>)v!)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.List<object?>)v!)[k], flags, @unsafe, fi, ui);
             }
-            return v;
+            return (global::System.Collections.Generic.List<object?>)v!;
         }
         var rec = (global::PrimeBrick.Core.ExtJsonObject)v!;
         var isProblemDetails = rec.GetOrNull("type") is string && rec.GetOrNull("title") is string && rec.GetOrNull("detail") is string;
@@ -325,7 +325,7 @@ public static partial class ExtJson
             if (isProblemDetails && k == "status" && leaf is double)
             {
                 var isInt = flags[fi.i++];
-                if (isInt != 0 && !__IsSafeInteger(leaf))
+                if (isInt != 0 && !__IsSafeInteger((double)leaf!))
                 {
                     ui.i++;
                 }
