@@ -117,11 +117,33 @@ public sealed class OrderedSet<T> : global::System.Collections.Generic.IEnumerab
     global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => entries.GetEnumerator();
 }
 
-/// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class ExtJson
+/// <summary>Carrier converted from the reference internal interface Scope.</summary>
+public sealed class Scope
 {
-    private const int Bslash = 92;
-    private const int Quote = 34;
+
+    /// <summary>Wire field obj.</summary>
+
+    public bool obj;
+
+    /// <summary>Wire field st.</summary>
+
+    public string st = null!;
+
+    /// <summary>Wire field first.</summary>
+
+    public bool first;
+
+    /// <summary>Wire field keys.</summary>
+
+    public OrderedSet<string>? keys;
+
+}
+
+/// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
+public static partial class ExtJson
+{
+    internal const int Bslash = 92;
+    internal const int Quote = 34;
     private static readonly global::System.Text.RegularExpressions.Regex IntToken = new(@"^-?[0-9]+$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex NumLiteral = new(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -177,8 +199,8 @@ public static class ExtJson
     {
         global::System.Collections.Generic.List<int> flags = [];
         global::System.Collections.Generic.List<string> unsafeDigits = [];
-        ValidateStrict(text, flags, unsafeDigits);
-        return BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { i = 0 }, new IntBox { i = 0 });
+        ExtJson.ValidateStrict(text, flags, unsafeDigits);
+        return ExtJson.BigintWalk(__MaterializeNative(text), flags, unsafeDigits, new IntBox { i = 0 }, new IntBox { i = 0 });
     }
 
     /// <summary>
@@ -271,29 +293,29 @@ public static class ExtJson
         return sb.ToString();
     }
 
-    private static void ValidateStrict(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
+    internal static void ValidateStrict(string t, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> unsafeDigits)
     {
         var state = new ValidateStrictState(t, flags, unsafeDigits);
         state.Run();
     }
 
-    private static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
+    internal static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
     {
         if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
         {
             if (v is double && flags[fi.i++] != 0)
             {
-                return __IsSafeInteger(v) ? new global::System.Numerics.BigInteger((double)v) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.i++], global::System.Globalization.CultureInfo.InvariantCulture);
+                return __IsSafeInteger((double)v!) ? new global::System.Numerics.BigInteger((double)v!) : global::System.Numerics.BigInteger.Parse(@unsafe[ui.i++], global::System.Globalization.CultureInfo.InvariantCulture);
             }
             return v;
         }
         if (v is global::System.Collections.Generic.List<object?>)
         {
-            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v).Count; k++)
+            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v!).Count; k++)
             {
-                ((global::System.Collections.Generic.List<object?>)v)[k] = BigintWalk(((global::System.Collections.Generic.List<object?>)v)[k], flags, @unsafe, fi, ui);
+                ((global::System.Collections.Generic.List<object?>)v!)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.List<object?>)v!)[k], flags, @unsafe, fi, ui);
             }
-            return v;
+            return (global::System.Collections.Generic.List<object?>)v!;
         }
         var rec = (global::PrimeBrick.Core.ExtJsonObject)v!;
         var isProblemDetails = rec.GetOrNull("type") is string && rec.GetOrNull("title") is string && rec.GetOrNull("detail") is string;
@@ -303,30 +325,23 @@ public static class ExtJson
             if (isProblemDetails && k == "status" && leaf is double)
             {
                 var isInt = flags[fi.i++];
-                if (isInt != 0 && !__IsSafeInteger(leaf))
+                if (isInt != 0 && !__IsSafeInteger((double)leaf!))
                 {
                     ui.i++;
                 }
                 continue;
             }
-            rec[k] = BigintWalk(leaf, flags, @unsafe, fi, ui);
+            rec[k] = ExtJson.BigintWalk(leaf, flags, @unsafe, fi, ui);
         }
         return v;
     }
 
-    private sealed class Scope
-    {
-        public bool obj;
-        public string st = "";
-        public bool first;
-        public OrderedSet<string>? keys;
-    }
-    private sealed class IntBox
+    internal sealed class IntBox
     {
         public int i; // verbatim member — the mutation box mirrors a TS { i } frame, never renames
     }
 
-    private sealed class ValidateStrictState
+    internal sealed class ValidateStrictState
     {
         private readonly string t;
         private readonly global::System.Collections.Generic.List<int> flags;
@@ -369,7 +384,7 @@ public static class ExtJson
             var c = (int)t[i];
             var top = stack[stack.Count - 1];
             var valPos = top.st == "val";
-            if (c == Quote)
+            if (c == ExtJson.Quote)
             {
                 var j__2 = i + 1;
                 while (true)
@@ -380,7 +395,7 @@ public static class ExtJson
                         Fail("unterminated string");
                     }
                     var b = 0;
-                    for (int k = q - 1; (int)t[k] == Bslash; k--)
+                    for (int k = q - 1; (int)t[k] == ExtJson.Bslash; k--)
                     {
                         b++;
                     }
@@ -495,11 +510,11 @@ public static class ExtJson
                 top.st = "sep";
                 return;
             }
-            if (!NumLiteral.IsMatch(lit))
+            if (!ExtJson.NumLiteral.IsMatch(lit))
             {
                 Fail($"invalid literal {(lit)}");
             }
-            if (IntToken.IsMatch(lit))
+            if (ExtJson.IntToken.IsMatch(lit))
             {
                 flags.Add(1);
                 if (lit.Length > 15 && !__IsSafeInteger(double.Parse(lit, global::System.Globalization.CultureInfo.InvariantCulture)))
