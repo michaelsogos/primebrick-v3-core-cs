@@ -65,6 +65,16 @@ public sealed class ExtJsonObject : global::System.Collections.Generic.IEnumerab
     /// <summary>Key membership test.</summary>
     public bool ContainsKey(string key) => positions.ContainsKey(key);
 
+    /// <summary>Removes a key — the exact JS delete-operator mirror: mutates in place, returns whether the key was present. Remaining keys keep their relative insertion order exactly (the positions map re-indexes the tail — wire order is contractual, never approximate).</summary>
+    public bool Remove(string key)
+    {
+        if (!positions.TryGetValue(key, out var pos)) return false;
+        entries.RemoveAt(pos);
+        positions.Remove(key);
+        for (var i = pos; i < entries.Count; i++) positions[entries[i].Key] = i;
+        return true;
+    }
+
     /// <summary>Enumerates key-value pairs in insertion order.</summary>
     public global::System.Collections.Generic.IEnumerator<global::System.Collections.Generic.KeyValuePair<string, object?>> GetEnumerator() => entries.GetEnumerator();
 
