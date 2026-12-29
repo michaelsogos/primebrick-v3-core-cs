@@ -416,7 +416,7 @@ public static partial class ExtJson
                     }
                     j__2 = q + 1;
                 }
-                var s = t.Substring(i, j__2 - i);
+                var s = JsStr.Slice(t, i, j__2);
                 i = j__2;
                 if (top.obj && top.st == "key")
                 {
@@ -512,7 +512,7 @@ public static partial class ExtJson
             {
                 j++;
             }
-            var lit = t.Substring(i, j - i);
+            var lit = JsStr.Slice(t, i, j);
             i = j;
             if (lit == "true" || lit == "false" || lit == "null")
             {

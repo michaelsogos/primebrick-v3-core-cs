@@ -213,6 +213,23 @@ public static class JsTruthy
     };
 }
 
+/// <summary>JS String.prototype.slice exact mirror — clamping semantics contractual: negative indices count from the end floored at zero, positive indices capped at length, inverted ranges empty. Substring never throws because the clamped window always fits — the semantic-inversion family (throw vs clamp) closed by construction (round-15 wave-G inc-7).</summary>
+public static class JsStr
+{
+    /// <summary>slice(start) — the one-argument form, end defaults to the string length exactly like the reference.</summary>
+    public static string Slice(string s, int start) => Slice(s, start, null);
+
+    /// <summary>slice(start, end) — the exact clamping table: from = start&lt;0 ? max(len+start, 0) : min(start, len); to likewise with length default; empty when inverted.</summary>
+    public static string Slice(string s, int start, int? end)
+    {
+        var len = s.Length;
+        var from = start < 0 ? global::System.Math.Max(len + start, 0) : global::System.Math.Min(start, len);
+        var to = end is null ? len : (end.Value < 0 ? global::System.Math.Max(len + end.Value, 0) : global::System.Math.Min(end.Value, len));
+        var count = global::System.Math.Max(to - from, 0);
+        return s.Substring(from, count);
+    }
+}
+
 /// <summary>Public wire-shape carrier converted from the reference interface SequencePattern.</summary>
 public sealed class SequencePattern
 {
@@ -660,16 +677,16 @@ public static partial class SequenceMeta
                     throw new global::System.Exception($"sequence pattern: unclosed '{{' at index {(i)}");
                 }
                 flush();
-                var token = source.Substring(i + 1, end - (i + 1));
+                var token = JsStr.Slice(source, i + 1, end);
                 if (token == "seq" || token.StartsWith("seq:"))
                 {
                     counters++;
                     if (token != "seq")
                     {
-                        var w = double.Parse(token.Substring(4), global::System.Globalization.CultureInfo.InvariantCulture);
+                        var w = double.Parse(JsStr.Slice(token, 4), global::System.Globalization.CultureInfo.InvariantCulture);
                         if (!global::System.Double.IsInteger(w) || w < 1 || w > SequenceMeta.MaxCounterWidth)
                         {
-                            throw new global::System.Exception($"sequence pattern: {{seq:{(token.Substring(4))}}} — width must be an integer 1..{(SequenceMeta.MaxCounterWidth)}");
+                            throw new global::System.Exception($"sequence pattern: {{seq:{(JsStr.Slice(token, 4))}}} — width must be an integer 1..{(SequenceMeta.MaxCounterWidth)}");
                         }
                         counter_width = (int)w;
                     }
@@ -1064,8 +1081,8 @@ public static partial class SequenceMeta
                 }
             case "YYYY-Q":
                 {
-                    var y = double.Parse(current.Substring(0, 4 - 0), global::System.Globalization.CultureInfo.InvariantCulture);
-                    var q = double.Parse(current.Substring(6), global::System.Globalization.CultureInfo.InvariantCulture);
+                    var y = double.Parse(JsStr.Slice(current, 0, 4), global::System.Globalization.CultureInfo.InvariantCulture);
+                    var q = double.Parse(JsStr.Slice(current, 6), global::System.Globalization.CultureInfo.InvariantCulture);
                     next = addMonths((int)y, (int)((q - 1) * 3 + 1), 1);
                     return $"{(next.Year)}-Q{((global::PrimeBrick.Core.JsDate.UtcMonthZeroBased(next) + 1 + 3 - 1) / 3)}";
                 }
@@ -1080,8 +1097,8 @@ public static partial class SequenceMeta
                 }
             case "YYYY-Www":
                 {
-                    var wy = double.Parse(current.Substring(0, 4 - 0), global::System.Globalization.CultureInfo.InvariantCulture);
-                    var wn = double.Parse(current.Substring(6), global::System.Globalization.CultureInfo.InvariantCulture);
+                    var wy = double.Parse(JsStr.Slice(current, 0, 4), global::System.Globalization.CultureInfo.InvariantCulture);
+                    var wn = double.Parse(JsStr.Slice(current, 6), global::System.Globalization.CultureInfo.InvariantCulture);
                     var jan4 = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.UtcMs((int)wy, 0, 4));
                     var monday = global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::PrimeBrick.Core.JsDate.EpochMs(jan4) - (global::PrimeBrick.Core.JsDate.UtcDayOfWeek(jan4) + 6) % 7 * DAY_MS);
                     monday = global::PrimeBrick.Core.JsDate.WithUtcDay(monday, (int)(monday.Day + (wn - 1) * 7));
@@ -1215,7 +1232,7 @@ public static partial class SequenceMeta
             {
                 break;
             }
-            var token = source.Substring(i + 1, end - (i + 1));
+            var token = JsStr.Slice(source, i + 1, end);
             if (token == "seq" || token.StartsWith("seq:"))
             {
                 used.Add("seq");
@@ -1256,11 +1273,11 @@ public static partial class SequenceMeta
             {
                 break;
             }
-            var token = source.Substring(i + 1, end - (i + 1));
+            var token = JsStr.Slice(source, i + 1, end);
             var match = slot == "seq" ? token == "seq" || token.StartsWith("seq:") : token == slot;
             if (match)
             {
-                return source.Substring(0, i - 0) + source.Substring(end + 1);
+                return JsStr.Slice(source, 0, i) + JsStr.Slice(source, end + 1);
             }
             i = end;
         }
