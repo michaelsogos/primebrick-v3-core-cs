@@ -1289,7 +1289,7 @@ public static partial class SequenceMeta
         return global::System.Convert.ToString(n, global::System.Globalization.CultureInfo.InvariantCulture).PadLeft(2, '0');
     }
 
-    internal static DatePartsFrame DateParts(global::System.DateTimeOffset at, string? tz)
+    internal static DatePartsFrame DateParts(global::System.DateTimeOffset at, string? tz = null)
     {
         var parts = global::PrimeBrick.Core.IntlDateTime.FormatToParts(at, tz ?? "UTC");
         global::System.Func<string, string> get = t => global::System.Linq.Enumerable.FirstOrDefault(parts, p => p.type == t)?.value ?? "";
@@ -1355,7 +1355,7 @@ public static partial class SequenceMeta
         return new IsoWeekPartsFrame { wy = wy, wn = (int)wn };
     }
 
-    internal static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx)
+    internal static TokenCtxFrame TokenCtx(SequenceTokenContext? ctx = null)
     {
         return new TokenCtxFrame { counter = ctx?.counter ?? SequenceMeta.TokenExampleDefaults.counter, at = ctx?.at ?? global::System.DateTimeOffset.UtcNow, tz = ctx?.tz, partitions = Spread.Merge(SequenceMeta.TokenExampleDefaults.partitions, ctx?.partitions) };
     }
