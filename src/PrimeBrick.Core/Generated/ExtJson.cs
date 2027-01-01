@@ -328,7 +328,7 @@ public static partial class ExtJson
 
     internal static object? BigintWalk(object? v, global::System.Collections.Generic.List<int> flags, global::System.Collections.Generic.List<string> @unsafe, IntBox fi, IntBox ui)
     {
-        if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
+        if (v == null || !(v is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object>))
         {
             if (v is double && flags[fi.i++] != 0)
             {
@@ -336,13 +336,13 @@ public static partial class ExtJson
             }
             return v;
         }
-        if (v is global::System.Collections.Generic.List<object?>)
+        if (v is global::System.Collections.Generic.List<object>)
         {
-            for (int k = 0; k < ((global::System.Collections.Generic.List<object?>)v!).Count; k++)
+            for (int k = 0; k < ((global::System.Collections.Generic.IReadOnlyList<object>)(global::System.Collections.Generic.List<object>)v!).Count; k++)
             {
-                ((global::System.Collections.Generic.List<object?>)v!)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.List<object?>)v!)[k], flags, @unsafe, fi, ui);
+                ((global::System.Collections.Generic.List<object>)v!)[k] = ExtJson.BigintWalk(((global::System.Collections.Generic.IReadOnlyList<object>)(global::System.Collections.Generic.List<object>)v!)[k], flags, @unsafe, fi, ui)!;
             }
-            return (global::System.Collections.Generic.List<object?>)v!;
+            return (global::System.Collections.Generic.List<object>)v!;
         }
         var rec = (global::PrimeBrick.Core.ExtJsonObject)v!;
         var isProblemDetails = rec.GetOrNull("type") is string && rec.GetOrNull("title") is string && rec.GetOrNull("detail") is string;
