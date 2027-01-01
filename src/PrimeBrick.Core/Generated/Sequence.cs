@@ -473,7 +473,7 @@ public sealed class SequenceDirective
 
     /// <summary>Union case field seq.</summary>
 
-    public object? seq;
+    public object seq = null!;
 
 }
 
